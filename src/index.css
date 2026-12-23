@@ -1,20 +1,21 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
 
 @custom-variant dark (&:is(.dark *));
 
-/* Base CSS */
-body {
-  font-family: Inter, system-ui, sans-serif;
-}
-
-
+/* ==========================================================================
+   EdgeStone Enterprise Light UI — Design Tokens & Tailwind v4 Theme
+   ========================================================================== */
 
 @theme inline {
-  --font-heading: var(--font-sans);
-  --font-sans: 'Geist Variable', sans-serif;
+  --font-heading: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-brand-red: var(--es-brand-red);
+  --color-brand-red-hover: var(--es-brand-red-hover);
+
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -47,97 +48,140 @@ body {
   --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 6px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 20px;
+  --radius-4xl: 24px;
 }
 
 :root {
-  --background: hsl(0, 0%, 100%);
-  --foreground: hsl(240, 10%, 3.9%);
-  --card: hsl(0, 0%, 100%);
-  --card-foreground: hsl(240, 10%, 3.9%);
-  --popover: hsl(0, 0%, 100%);
-  --popover-foreground: hsl(240, 10%, 3.9%);
-  --primary: #2563eb;
-  --primary-dark: color-mix(in srgb, var(--primary), black 20%);
-  --primary-foreground: hsl(0, 0%, 98%);
-  --secondary: hsl(240, 4.8%, 95.9%);
-  --secondary-foreground: hsl(240, 5.9%, 10%);
-  --muted: hsl(240, 4.8%, 95.9%);
-  --muted-foreground: hsl(240, 3.8%, 46.1%);
-  --accent: hsl(240, 4.8%, 95.9%);
-  --accent-foreground: hsl(240, 5.9%, 10%);
-  --destructive: hsl(0, 84.2%, 60.2%);
-  --border: hsl(240, 5.9%, 90%);
-  --input: hsl(240, 5.9%, 90%);
-  --ring: #2563eb;
-  --chart-1: hsl(12, 76%, 61%);
-  --chart-2: hsl(173, 58%, 39%);
-  --chart-3: hsl(197, 37%, 24%);
-  --chart-4: hsl(43, 74%, 66%);
-  --chart-5: hsl(27, 87%, 67%);
-  --radius: 0.625rem;
-  --sidebar: hsl(0, 0%, 98%);
-  --sidebar-foreground: hsl(240, 5.3%, 26.1%);
-  --sidebar-primary: hsl(240, 5.9%, 10%);
-  --sidebar-primary-foreground: hsl(0, 0%, 98%);
-  --sidebar-accent: hsl(240, 4.8%, 95.9%);
-  --sidebar-accent-foreground: hsl(240, 5.9%, 10%);
-  --sidebar-border: hsl(220, 13%, 91%);
-  --sidebar-ring: hsl(217.2, 91.2%, 59.8%);
+  /* EdgeStone Canonical Brand Tokens */
+  --es-brand-red: #F24444;
+  --es-brand-red-hover: #E53935;
+  --es-brand-red-tint: #FEF2F2;
+  --es-brand-red-border: rgba(242, 68, 68, 0.30);
+  --es-brand-red-ring: rgba(242, 68, 68, 0.05);
+  --es-brand-red-shadow: rgba(242, 68, 68, 0.20);
+
+  /* Surfaces (Enterprise Light-First Canvas) */
+  --es-bg-canvas: #F9FAFB;
+  --es-bg-surface: #FFFFFF;
+  --es-bg-topbar: rgba(255, 255, 255, 0.80);
+  --es-bg-subtle: #F8FAFC;
+  --es-bg-input: #F1F5F9;
+
+  /* Borders */
+  --es-border-default: rgba(226, 232, 240, 0.80);
+  --es-border-strong: #CBD5E1;
+  --es-border-subtle: #F1F5F9;
+
+  /* Text */
+  --es-text-primary: #0F172A;
+  --es-text-auth-heading: #2D3748;
+  --es-text-body: #334155;
+  --es-text-muted: #64748B;
+  --es-text-subtle: #94A3B8;
+
+  /* Shadcn / App Semantic Mapping */
+  --background: #F9FAFB;
+  --foreground: #0F172A;
+  --card: #FFFFFF;
+  --card-foreground: #0F172A;
+  --popover: #FFFFFF;
+  --popover-foreground: #0F172A;
+  --primary: #F24444;
+  --primary-dark: #E53935;
+  --primary-foreground: #FFFFFF;
+  --secondary: #F1F5F9;
+  --secondary-foreground: #0F172A;
+  --muted: #F8FAFC;
+  --muted-foreground: #64748B;
+  --accent: #FEF2F2;
+  --accent-foreground: #F24444;
+  --destructive: #E11D48;
+  --border: rgba(226, 232, 240, 0.85);
+  --input: #E2E8F0;
+  --ring: #F24444;
+
+  --chart-1: #F24444;
+  --chart-2: #059669;
+  --chart-3: #2563EB;
+  --chart-4: #D97706;
+  --chart-5: #64748B;
+
+  --radius: 0.5rem;
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #334155;
+  --sidebar-primary: #F24444;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #FEF2F2;
+  --sidebar-accent-foreground: #F24444;
+  --sidebar-border: rgba(226, 232, 240, 0.70);
+  --sidebar-ring: #F24444;
+  --sidebar-w: 288px;
 }
 
 .dark {
-  --background: hsl(240, 10%, 3.9%);
-  --foreground: hsl(0, 0%, 98%);
-  --card: hsl(240, 10%, 3.9%);
-  --card-foreground: hsl(0, 0%, 98%);
-  --popover: hsl(240, 10%, 3.9%);
-  --popover-foreground: hsl(0, 0%, 98%);
-  --primary: hsl(0, 0%, 98%);
-  --primary-foreground: hsl(240, 5.9%, 10%);
-  --secondary: hsl(240, 3.7%, 15.9%);
-  --secondary-foreground: hsl(0, 0%, 98%);
-  --muted: hsl(240, 3.7%, 15.9%);
-  --muted-foreground: hsl(240, 5%, 64.9%);
-  --accent: hsl(240, 3.7%, 15.9%);
-  --accent-foreground: hsl(0, 0%, 98%);
-  --destructive: hsl(0, 62.8%, 30.6%);
-  --border: hsl(240, 3.7%, 15.9%);
-  --input: hsl(240, 3.7%, 15.9%);
-  --ring: hsl(240, 4.9%, 83.9%);
-  --chart-1: hsl(220, 70%, 50%);
-  --chart-2: hsl(160, 60%, 45%);
-  --chart-3: hsl(30, 80%, 55%);
-  --chart-4: hsl(280, 65%, 60%);
-  --chart-5: hsl(340, 75%, 55%);
-  --sidebar: hsl(240, 5.9%, 10%);
-  --sidebar-foreground: hsl(240, 4.8%, 95.9%);
-  --sidebar-primary: hsl(224.3, 76.3%, 48%);
-  --sidebar-primary-foreground: hsl(0, 0%, 100%);
-  --sidebar-accent: hsl(240, 3.7%, 15.9%);
-  --sidebar-accent-foreground: hsl(240, 4.8%, 95.9%);
-  --sidebar-border: hsl(240, 3.7%, 15.9%);
-  --sidebar-ring: hsl(217.2, 91.2%, 59.8%);
+  --background: #0F1115;
+  --foreground: #F8FAFC;
+  --card: #181A1F;
+  --card-foreground: #F8FAFC;
+  --popover: #181A1F;
+  --popover-foreground: #F8FAFC;
+  --primary: #F24444;
+  --primary-dark: #E53935;
+  --primary-foreground: #FFFFFF;
+  --secondary: #1E293B;
+  --secondary-foreground: #F8FAFC;
+  --muted: #1E242E;
+  --muted-foreground: #94A3B8;
+  --accent: rgba(242, 68, 68, 0.14);
+  --accent-foreground: #FCA5A5;
+  --destructive: #E11D48;
+  --border: rgba(255, 255, 255, 0.10);
+  --input: rgba(255, 255, 255, 0.12);
+  --ring: #F24444;
+
+  --chart-1: #F24444;
+  --chart-2: #10B981;
+  --chart-3: #3B82F6;
+  --chart-4: #F59E0B;
+  --chart-5: #94A3B8;
+
+  --sidebar: #14161B;
+  --sidebar-foreground: #E2E8F0;
+  --sidebar-primary: #F24444;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: rgba(242, 68, 68, 0.12);
+  --sidebar-accent-foreground: #FCA5A5;
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+  --sidebar-ring: #F24444;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground;
-  }
   html {
-    @apply font-sans;
+    font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     scroll-padding-top: 6.5rem;
   }
-  /* Prevent flex/grid children from overflowing their containers */
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  ::selection {
+    background-color: #F24444;
+    color: #FFFFFF;
+  }
   .flex > * {
     min-width: 0;
   }
@@ -146,37 +190,54 @@ body {
   }
 }
 
-/* ── Custom Scrollbar ─────────────────────────────────────────── */
+/* ── EdgeStone Custom Scrollbars ─────────────────────────────────────────── */
 .custom-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255,255,255,0.12) transparent;
+  scrollbar-color: #E5E7EB transparent;
 }
 .custom-scrollbar::-webkit-scrollbar {
-  width: 4px;
+  height: 8px;
+  width: 8px;
 }
 .custom-scrollbar::-webkit-scrollbar-track {
   background: transparent;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background-color: rgba(255,255,255,0.12);
-  border-radius: 4px;
+  background-color: #E5E7EB;
+  border-radius: 20px;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(255,255,255,0.22);
+  background-color: #D1D5DB;
+}
+.dark .custom-scrollbar {
+  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+}
+.dark .custom-scrollbar::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.14);
 }
 
-/* ── Responsive Container Helpers ─────────────────────────────── */
-/* Sidebar CSS variable — keeps sidebar width in sync */
-:root {
-  --sidebar-w: 220px;
+/* High-Visibility Operational Table Scrollbar */
+.es-table-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(242, 68, 68, 0.35) #F3F4F6;
 }
-@media (min-width: 1280px) {
-  :root {
-    --sidebar-w: 260px;
-  }
+.es-table-scrollbar::-webkit-scrollbar {
+  height: 8px;
+  width: 8px;
+}
+.es-table-scrollbar::-webkit-scrollbar-track {
+  background: #F3F4F6;
+  border-radius: 99px;
+}
+.es-table-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(242, 68, 68, 0.35);
+  border-radius: 99px;
+}
+.es-table-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(242, 68, 68, 0.60);
 }
 
-/* ── Calendar table reset (prevent base table rules from affecting date picker) ── */
+/* ── Calendar table reset ────────────────────────────────────────────────── */
 [data-slot="calendar"] table,
 [data-slot="calendar"] thead,
 [data-slot="calendar"] tbody,
@@ -210,4 +271,46 @@ body {
 }
 .animate-grow-width {
   animation: grow-width 1s ease-out forwards;
+}
+
+/* ── High-Fidelity Print & PDF Export Rules ──────────────────────────────── */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm 14mm;
+  }
+  html, body, #root {
+    height: auto !important;
+    min-height: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+  }
+  .h-screen,
+  .h-full,
+  .overflow-hidden,
+  .overflow-y-auto,
+  .overflow-x-auto,
+  main {
+    height: auto !important;
+    min-height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    background: transparent !important;
+  }
+  aside:not(.print-include),
+  header:not(.print-header),
+  nav:not(.print-nav),
+  .print\:hidden {
+    display: none !important;
+  }
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
 }

@@ -66,24 +66,21 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }, []);
 
   useEffect(() => {
-    if (user?.primaryColor) {
-      document.documentElement.style.setProperty('--primary', user.primaryColor);
-      document.documentElement.style.setProperty('--sidebar-primary', user.primaryColor);
+    const LEGACY_PRIMARY_DEFAULTS = new Set(['#2563eb', '#792359', '#5d1944']);
+    const primary = user?.primaryColor?.trim();
+    if (primary && !LEGACY_PRIMARY_DEFAULTS.has(primary.toLowerCase())) {
+      document.documentElement.style.setProperty('--primary', primary);
+      document.documentElement.style.setProperty('--sidebar-primary', primary);
+      document.documentElement.style.setProperty('--ring', primary);
     } else {
       document.documentElement.style.removeProperty('--primary');
       document.documentElement.style.removeProperty('--sidebar-primary');
+      document.documentElement.style.removeProperty('--ring');
     }
 
-    if (user?.secondaryColor) {
-      document.documentElement.style.setProperty('--secondary', user.secondaryColor);
-    } else {
-      document.documentElement.style.removeProperty('--secondary');
-    }
-    if (user?.sidebarColor) {
-      document.documentElement.style.setProperty('--sidebar-bg', user.sidebarColor);
-    } else {
-      document.documentElement.style.removeProperty('--sidebar-bg');
-    }
+    // Keep EdgeStone Enterprise Light neutral secondary/sidebar defaults intact
+    document.documentElement.style.removeProperty('--secondary');
+    document.documentElement.style.removeProperty('--sidebar-bg');
   }, [user?.primaryColor, user?.secondaryColor, user?.sidebarColor]);
 
   const login = (userData: User) => {

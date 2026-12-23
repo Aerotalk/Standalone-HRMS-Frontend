@@ -260,11 +260,11 @@ export default function PerformanceDashboard() {
                     <Tooltip 
                       cursor={{ fill: 'transparent' }}
                       contentStyle={{ backgroundColor: '#181a1f', borderColor: '#374151', color: '#fff', borderRadius: '4px' }}
-                      itemStyle={{ color: '#93c5fd' }}
+                      itemStyle={{ color: '#FCA5A5' }}
                     />
                     <Bar 
                       dataKey="rating" 
-                      fill="#2563eb" 
+                      fill="#F24444" 
                       radius={[4, 4, 0, 0]} 
                       barSize={40}
                       animationDuration={1500}

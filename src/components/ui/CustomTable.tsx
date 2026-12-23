@@ -25,7 +25,7 @@ export default function CustomTable({
   sortColumn,
   sortDirection,
   onSort,
-  loading
+  loading,
 }: CustomTableProps) {
   const handleSort = (column: string) => {
     if (!onSort) return;
@@ -37,48 +37,57 @@ export default function CustomTable({
   };
 
   return (
-    <div className="overflow-x-auto custom-scrollbar">
+    <div className="overflow-x-auto es-table-scrollbar rounded-xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#181A1F] shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
       <table className="w-full text-left border-collapse">
-        <thead className="bg-gray-50 dark:bg-black/20 text-gray-500 dark:text-gray-400 text-xs font-semibold sticky top-0 z-10 border-b border-gray-200 dark:border-white/10">
+        <thead className="bg-slate-50/80 dark:bg-white/[0.03] text-slate-500 dark:text-slate-400 text-[11px] font-semibold uppercase tracking-wider sticky top-0 z-10 border-b border-slate-200/80 dark:border-white/10">
           <tr>
             {columns.map((col, index) => (
               <th
                 key={index}
-                className={`px-4 py-3 font-semibold ${col.sortable && onSort ? 'cursor-pointer hover:bg-gray-100 dark:hover:bg-white/5' : ''}`}
+                className={`px-4 py-3 font-semibold whitespace-nowrap ${
+                  col.sortable && onSort ? 'cursor-pointer hover:bg-slate-100/80 dark:hover:bg-white/5' : ''
+                }`}
                 onClick={() => col.sortable && handleSort(col.key)}
               >
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1.5">
                   {col.label}
                   {col.sortable && onSort && (
-                    <ArrowUpDown size={12} className={sortColumn === col.key ? 'text-primary dark:text-secondary' : 'opacity-50'} />
+                    <ArrowUpDown
+                      size={12}
+                      className={sortColumn === col.key ? 'text-brand-red' : 'opacity-40'}
+                    />
                   )}
                 </div>
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-100 dark:divide-white/5 text-sm">
+        <tbody className="divide-y divide-slate-100 dark:divide-white/5 text-[13.5px]">
           {loading ? (
             <tr>
-              <td colSpan={columns.length} className="px-4 py-8 text-center text-sm text-gray-500">
-                Loading...
+              <td colSpan={columns.length} className="px-4 py-10 text-center text-xs text-slate-400">
+                Loading records...
               </td>
             </tr>
           ) : data.length === 0 ? (
             <tr>
-              <td colSpan={columns.length} className="px-4 py-8 text-center text-sm text-gray-500">
+              <td colSpan={columns.length} className="px-4 py-10 text-center text-xs text-slate-400">
                 No records found
               </td>
             </tr>
           ) : (
             data.map((row, i) => (
               <tr
-                key={i}
-                className={`transition-colors group ${onRowClick ? 'cursor-pointer hover:bg-gray-50/50 dark:hover:bg-white/[0.02]' : 'hover:bg-gray-50/50 dark:hover:bg-white/[0.02]'}`}
+                key={row.id || i}
+                className={`transition-colors duration-150 group ${
+                  onRowClick
+                    ? 'cursor-pointer hover:bg-slate-50/80 dark:hover:bg-white/[0.03]'
+                    : 'hover:bg-slate-50/70 dark:hover:bg-white/[0.02]'
+                }`}
                 onClick={() => onRowClick && onRowClick(row)}
               >
                 {columns.map((col, j) => (
-                  <td key={j} className="px-4 py-3 text-gray-900 dark:text-white">
+                  <td key={j} className="px-4 py-3.5 text-slate-700 dark:text-slate-200">
                     {col.render ? col.render(row[col.key], row) : row[col.key]}
                   </td>
                 ))}

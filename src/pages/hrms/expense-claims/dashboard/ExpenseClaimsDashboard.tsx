@@ -210,7 +210,7 @@ export default function ExpenseClaimsDashboard() {
                 <XAxis dataKey="name" stroke="#888" fontSize={12} />
                 <YAxis stroke="#888" fontSize={12} />
                 <RechartsTooltip />
-                <Bar dataKey="amount" fill="#2563eb" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="amount" fill="#F24444" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

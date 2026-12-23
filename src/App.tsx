@@ -76,7 +76,27 @@ function App() {
     <AuthProvider>
       <BreadcrumbProvider>
         <UnsavedChangesProvider>
-          <Toaster position="top-right" />
+          <Toaster
+            position="top-right"
+            toastOptions={{
+              duration: 4000,
+              style: {
+                background: '#0F172A',
+                color: '#FFFFFF',
+                borderRadius: '12px',
+                fontSize: '13px',
+                fontWeight: 600,
+                padding: '10px 14px',
+                boxShadow: '0 10px 25px rgba(15, 23, 42, 0.16)',
+              },
+              success: {
+                iconTheme: { primary: '#10B981', secondary: '#FFFFFF' },
+              },
+              error: {
+                iconTheme: { primary: '#F24444', secondary: '#FFFFFF' },
+              },
+            }}
+          />
           <ErrorBoundary>
             <RouterProvider router={router} />
           </ErrorBoundary>

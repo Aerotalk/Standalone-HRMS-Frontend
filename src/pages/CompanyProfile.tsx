@@ -433,16 +433,16 @@ export default function CompanyProfile() {
             {/* Row 6: Primary Color | Secondary Color | (spacer) */}
             <div>
               <label className={formStyles.label}>Primary Color</label>
-              <div className="flex items-center gap-3 w-full px-3 py-2 bg-gray-50 dark:bg-black/20 border border-gray-200 dark:border-white/10 rounded-sm">
-                <input type="color" value={formData.primaryColor || '#2563eb'} onChange={(e) => updateField('primaryColor', e.target.value)} className="h-6 w-6 rounded cursor-pointer border-0 p-0" />
-                <span className="text-sm font-medium text-gray-700 dark:text-gray-300 uppercase">{formData.primaryColor || '#2563eb'}</span>
+              <div className="flex items-center gap-3 w-full px-3 py-2 bg-gray-50 dark:bg-black/20 border border-gray-200 dark:border-white/10 rounded-lg">
+                <input type="color" value={formData.primaryColor || '#F24444'} onChange={(e) => updateField('primaryColor', e.target.value)} className="h-6 w-6 rounded cursor-pointer border-0 p-0" />
+                <span className="text-sm font-mono font-medium text-gray-700 dark:text-gray-300 uppercase">{formData.primaryColor || '#F24444'}</span>
               </div>
             </div>
             <div>
               <label className={formStyles.label}>Secondary Color</label>
-              <div className="flex items-center gap-3 w-full px-3 py-2 bg-gray-50 dark:bg-black/20 border border-gray-200 dark:border-white/10 rounded-sm">
-                <input type="color" value={formData.secondaryColor || '#64748b'} onChange={(e) => updateField('secondaryColor', e.target.value)} className="h-6 w-6 rounded cursor-pointer border-0 p-0" />
-                <span className="text-sm font-medium text-gray-700 dark:text-gray-300 uppercase">{formData.secondaryColor || '#64748b'}</span>
+              <div className="flex items-center gap-3 w-full px-3 py-2 bg-gray-50 dark:bg-black/20 border border-gray-200 dark:border-white/10 rounded-lg">
+                <input type="color" value={formData.secondaryColor || '#64748B'} onChange={(e) => updateField('secondaryColor', e.target.value)} className="h-6 w-6 rounded cursor-pointer border-0 p-0" />
+                <span className="text-sm font-mono font-medium text-gray-700 dark:text-gray-300 uppercase">{formData.secondaryColor || '#64748B'}</span>
               </div>
             </div>
             <div>

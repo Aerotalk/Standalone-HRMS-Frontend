@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import logo from '../assets/BumbleERPLogo.png';
 import { AlertCircle, Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import FunkyLoader from '../components/ui/FunkyLoader';
 import { useNavigate, Link } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useAuth, type User } from '../contexts/AuthContext';
 import { getHomePathForUser } from '../components/AccessDenied';
+import EdgeStoneLogo from '../components/EdgeStoneLogo';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -19,28 +19,32 @@ export default function Login() {
   const { login } = useAuth();
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#f8f9fc] relative overflow-hidden">
-      <div className="relative z-10 w-full max-w-[440px] px-6">
-        {errorMsg && (
-          <div className="mb-4 flex items-center gap-3 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg shadow-sm">
-            <AlertCircle size={18} />
-            <span className="text-sm font-medium">{errorMsg}</span>
-          </div>
-        )}
-
-        <div className="mb-8 flex items-center justify-center gap-3">
-          <img src={logo} alt="HRMS Logo" className="w-14 h-14 object-contain shadow-md rounded-sm" />
-          <span className="text-3xl font-bold tracking-tight text-gray-900">HRMS Portal</span>
+    <div className="min-h-screen flex flex-col items-center justify-center bg-white p-4 sm:p-6 selection:bg-brand-red selection:text-white relative">
+      <div className="w-full max-w-[500px] flex flex-col items-center">
+        {/* Centered EdgeStone Brand Mark */}
+        <div className="mb-8">
+          <EdgeStoneLogo size="lg" subtitle="HRMS" />
         </div>
 
-        <div className="w-full bg-white/90 backdrop-blur-xl rounded-2xl shadow-xl shadow-primary/5 border border-gray-100 p-8 sm:p-10">
+        {/* Canonical EdgeStone Auth Card */}
+        <div className="w-full bg-white px-6 sm:px-12 py-10 rounded-xl shadow-[0_1px_5px_rgba(0,0,0,0.05)] border border-gray-100">
           <div className="text-center mb-8">
-            <h1 className="text-2xl font-semibold text-gray-900">Sign in to your account</h1>
-            <div className="w-12 h-[3px] bg-primary mx-auto mt-4 mb-3 rounded-full"></div>
-            <p className="text-sm text-gray-500 mt-2">
-              {mfaStep ? 'Enter the 6-digit code from your authenticator app' : 'Enter your credentials below to continue'}
+            <h1 className="text-[28px] font-bold tracking-tight text-[#2D3748] leading-tight">
+              {mfaStep ? 'Two-Factor Verification' : 'Sign in'}
+            </h1>
+            <p className="text-[14px] text-slate-500 mt-2.5">
+              {mfaStep
+                ? 'Enter the 6-digit code from your authenticator app'
+                : 'Access your EdgeStone Workforce & Operations workspace'}
             </p>
           </div>
+
+          {errorMsg && (
+            <div className="mb-6 flex items-start gap-2.5 bg-red-50 border border-brand-red/20 text-brand-red rounded-lg p-4 text-[13px] font-semibold">
+              <AlertCircle size={17} className="shrink-0 mt-0.5" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
 
           <form
             className="space-y-5"
@@ -74,7 +78,7 @@ export default function Login() {
                   primaryColor: response.primaryColor || null,
                   secondaryColor: response.secondaryColor || null,
                   sidebarColor: response.sidebarColor || null,
-                  mfaEnabled: !!response.mfaEnabled
+                  mfaEnabled: !!response.mfaEnabled,
                 };
 
                 login(userData);
@@ -87,26 +91,29 @@ export default function Login() {
               }
             }}
           >
-            <div className="space-y-2">
-              <label className="text-sm font-semibold text-gray-700 flex">
-                Email address <span className="text-primary ml-1">*</span>
+            <div>
+              <label className="block text-[14px] font-medium text-slate-600 mb-1.5 ml-0.5">
+                Email Address
               </label>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@company.com"
-                className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-gray-900 bg-white"
+                placeholder="name@edgestone.com"
+                className="w-full bg-[#f1f5f9] border border-gray-200/50 px-4 py-3 rounded-lg text-slate-900 text-[15px] placeholder-slate-400/70 focus:outline-none focus:border-brand-red/30 focus:ring-4 focus:ring-brand-red/5 focus:bg-white transition-all"
                 required
               />
             </div>
 
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <label className="text-sm font-semibold text-gray-700 flex">
-                  Password <span className="text-primary ml-1">*</span>
+            <div>
+              <div className="flex items-center justify-between mb-1.5 ml-0.5">
+                <label className="block text-[14px] font-medium text-slate-600">
+                  Password
                 </label>
-                <Link to="/forgot-password" className="text-xs font-medium text-primary hover:underline">
+                <Link
+                  to="/forgot-password"
+                  className="text-xs font-semibold text-brand-red hover:text-brand-red-hover transition-colors"
+                >
                   Forgot password?
                 </Link>
               </div>
@@ -116,22 +123,23 @@ export default function Login() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••••••"
-                  className="w-full px-4 py-3 pr-12 rounded-xl border border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-gray-900 bg-white"
+                  className="w-full bg-[#f1f5f9] border border-gray-200/50 px-4 py-3 pr-12 rounded-lg text-slate-900 text-[15px] placeholder-slate-400/70 focus:outline-none focus:border-brand-red/30 focus:ring-4 focus:ring-brand-red/5 focus:bg-white transition-all"
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
-                  {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
             </div>
 
             {mfaStep && (
-              <div className="space-y-2">
-                <label className="text-sm font-semibold text-gray-700 flex items-center gap-1.5">
+              <div>
+                <label className="flex items-center gap-1.5 text-[14px] font-medium text-slate-600 mb-1.5 ml-0.5">
                   <ShieldCheck size={16} className="text-emerald-600" /> Authenticator Code
                 </label>
                 <input
@@ -140,7 +148,7 @@ export default function Login() {
                   value={mfaCode}
                   onChange={(e) => setMfaCode(e.target.value)}
                   placeholder="123456"
-                  className="w-full px-4 py-3 rounded-xl border border-emerald-300 focus:border-emerald-500 font-mono text-center tracking-widest text-lg outline-none text-gray-900 bg-white"
+                  className="w-full bg-[#f1f5f9] border border-emerald-300 px-4 py-3 rounded-lg font-mono text-center tracking-[0.35em] text-lg text-slate-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-all"
                   required
                 />
               </div>
@@ -149,17 +157,25 @@ export default function Login() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full bg-primary hover:opacity-90 text-white font-semibold py-3 px-4 rounded-xl transition-all shadow-lg disabled:opacity-70 flex items-center justify-center gap-2"
+              className="w-full py-3.5 rounded-lg bg-brand-red hover:bg-brand-red-hover text-white text-[15px] font-bold uppercase tracking-wider shadow-sm transition-all duration-200 active:scale-[0.98] disabled:opacity-70 flex items-center justify-center gap-2 cursor-pointer"
             >
               {isLoading ? (
                 <div className="flex items-center gap-2">
                   <FunkyLoader variant="inline" />
                   Signing in...
                 </div>
-              ) : mfaStep ? 'VERIFY & SIGN IN' : 'SIGN IN'}
+              ) : mfaStep ? (
+                'Verify & Sign In'
+              ) : (
+                'Sign In'
+              )}
             </button>
           </form>
         </div>
+
+        <p className="mt-6 text-xs text-slate-400 font-mono">
+          EdgeStone Enterprise Platform &middot; ISO 27001 &amp; SOC 2 Secured
+        </p>
       </div>
     </div>
   );

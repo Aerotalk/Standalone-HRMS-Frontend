@@ -11,22 +11,24 @@ interface TabsProps {
 
 export default function Tabs({ tabs, activeTab, onChange }: TabsProps) {
   return (
-    <nav className="flex space-x-8 px-6" aria-label="Tabs">
-      {tabs.map((tab) => (
-        <button
-          key={tab.id}
-          onClick={() => onChange(tab.id)}
-          className={`
-            whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm
-            ${activeTab === tab.id
-              ? 'border-primary text-primary dark:border-secondary dark:text-secondary'
-              : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 dark:text-gray-400 dark:hover:text-gray-300 dark:hover:border-gray-700'
-            }
-          `}
-        >
-          {tab.label}
-        </button>
-      ))}
+    <nav className="flex items-center gap-1 sm:gap-2 px-4 sm:px-5 overflow-x-auto custom-scrollbar" aria-label="Tabs">
+      {tabs.map((tab) => {
+        const isActive = activeTab === tab.id;
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => onChange(tab.id)}
+            className={`whitespace-nowrap py-3.5 px-3 border-b-2 text-[13.5px] transition-all duration-150 ${
+              isActive
+                ? 'border-brand-red text-brand-red font-semibold'
+                : 'border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300 dark:text-slate-400 dark:hover:text-white font-medium'
+            }`}
+          >
+            {tab.label}
+          </button>
+        );
+      })}
     </nav>
   );
 }

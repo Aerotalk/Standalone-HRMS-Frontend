@@ -31,27 +31,27 @@ export default function AccessDenied({
 
   return (
     <div className="w-full min-h-[60vh] flex items-center justify-center p-6">
-      <div className="max-w-md w-full bg-white dark:bg-[#181a1f] border border-gray-200 dark:border-white/10 rounded-xl shadow-sm p-8 text-center">
-        <div className="w-14 h-14 mx-auto rounded-full bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 flex items-center justify-center mb-4">
+      <div className="max-w-md w-full bg-white dark:bg-[#181A1F] border border-slate-200/80 dark:border-white/10 rounded-2xl shadow-[0_1px_5px_rgba(0,0,0,0.05)] p-8 text-center">
+        <div className="w-14 h-14 mx-auto rounded-2xl bg-red-50 dark:bg-brand-red/15 border border-red-100 dark:border-brand-red/20 text-brand-red flex items-center justify-center mb-4">
           <ShieldAlert size={28} />
         </div>
-        <p className="text-xs font-semibold uppercase tracking-widest text-red-600 dark:text-red-400 mb-1">
+        <p className="font-mono text-[11px] font-semibold uppercase tracking-widest text-brand-red mb-1.5">
           403 Forbidden
         </p>
-        <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2">{title}</h2>
-        <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed mb-6">{message}</p>
+        <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-2">{title}</h2>
+        <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed mb-6">{message}</p>
         <div className="flex items-center justify-center gap-3">
           <button
             type="button"
             onClick={() => navigate(-1)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-white/15 rounded-md hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/15 rounded-xl transition-all"
           >
             <ArrowLeft size={15} /> Go Back
           </button>
           <button
             type="button"
             onClick={() => navigate(homePath, { replace: true })}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium bg-primary text-white rounded-md hover:opacity-90 transition-opacity"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-semibold bg-brand-red hover:bg-brand-red-hover text-white rounded-xl shadow-sm shadow-brand-red/20 transition-all active:scale-95"
           >
             <Home size={15} /> Go to Dashboard
           </button>

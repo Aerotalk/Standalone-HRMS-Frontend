@@ -1,21 +1,21 @@
 import { cn } from "@/lib/utils";
 
 export const formStyles = {
-  label: "block text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-1",
-  field: (hasError?: boolean, disabled?: boolean) => 
+  label: "block text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5",
+  field: (hasError?: boolean, disabled?: boolean) =>
     cn(
-      "w-full px-3 py-2 bg-white dark:bg-[#0f1115] border rounded-sm text-sm text-gray-900 dark:text-white",
-      "focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors appearance-none",
+      "w-full px-3.5 py-2.5 bg-[#f1f5f9] dark:bg-[#0f1115] border rounded-lg text-[14px] text-slate-900 dark:text-white placeholder-slate-400",
+      "focus:outline-none focus:bg-white dark:focus:bg-[#14161b] focus:ring-4 focus:ring-brand-red/5 focus:border-brand-red/40 transition-all duration-150 appearance-none",
       disabled ? "opacity-60 cursor-not-allowed" : "",
-      hasError ? "border-red-500 dark:border-red-500" : "border-gray-300 dark:border-white/10"
+      hasError ? "border-rose-500 bg-rose-50/30 dark:border-rose-500" : "border-slate-200/80 dark:border-white/10"
     ),
-    // sectionTitle: "text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider border-b border-gray-200 dark:border-white/10 pb-2",
-  sectionTitle: "text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider border-b border-b-gray-200 dark:border-b-white/10 pb-2 border-l-4 border-l-primary pl-3 mb-4 flex items-center",
-  textarea: (hasError?: boolean, disabled?: boolean) => 
+  sectionTitle:
+    "text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider border-b border-slate-200/80 dark:border-white/10 pb-2.5 border-l-[3px] border-l-brand-red pl-3 mb-4 flex items-center",
+  textarea: (hasError?: boolean, disabled?: boolean) =>
     cn(
-      "w-full px-3 py-2 bg-white dark:bg-[#0f1115] border rounded-sm text-sm text-gray-900 dark:text-white resize-none",
-      "focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors",
+      "w-full px-3.5 py-2.5 bg-[#f1f5f9] dark:bg-[#0f1115] border rounded-lg text-[14px] text-slate-900 dark:text-white placeholder-slate-400 resize-none",
+      "focus:outline-none focus:bg-white dark:focus:bg-[#14161b] focus:ring-4 focus:ring-brand-red/5 focus:border-brand-red/40 transition-all duration-150",
       disabled ? "opacity-60 cursor-not-allowed" : "",
-      hasError ? "border-red-500 dark:border-red-500" : "border-gray-300 dark:border-white/10"
+      hasError ? "border-rose-500 bg-rose-50/30 dark:border-rose-500" : "border-slate-200/80 dark:border-white/10"
     ),
 };
