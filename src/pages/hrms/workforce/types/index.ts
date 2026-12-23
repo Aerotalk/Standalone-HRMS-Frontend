@@ -1,46 +1,46 @@
-// Common Enums
+// Common Enums (aligned with backend canonical casing)
 export const AttendanceStatus = {
-  Present: 'PRESENT',
-  Absent: 'ABSENT',
-  Leave: 'LEAVE',
-  Holiday: 'HOLIDAY',
-  Weekend: 'WEEKEND',
-  HalfDay: 'HALF_DAY'
+  Present: 'Present',
+  Absent: 'Absent',
+  Leave: 'Leave',
+  Holiday: 'Holiday',
+  Weekend: 'Weekend',
+  HalfDay: 'Half Day'
 } as const;
 export type AttendanceStatus = typeof AttendanceStatus[keyof typeof AttendanceStatus];
 
 export const LeaveStatus = {
-  Pending: 'PENDING',
-  Approved: 'APPROVED',
-  Rejected: 'REJECTED',
-  Cancelled: 'CANCELLED',
-  Withdrawn: 'WITHDRAWN',
-  PartiallyApproved: 'PARTIALLY_APPROVED'
+  Pending: 'Pending',
+  Approved: 'Approved',
+  Rejected: 'Rejected',
+  Cancelled: 'Cancelled',
+  Withdrawn: 'Withdrawn',
+  PartiallyApproved: 'Partially Approved'
 } as const;
 export type LeaveStatus = typeof LeaveStatus[keyof typeof LeaveStatus];
 
 export const ApprovalStatus = {
-  Pending: 'PENDING',
-  Approved: 'APPROVED',
-  Rejected: 'REJECTED',
-  Cancelled: 'CANCELLED'
+  Pending: 'Pending',
+  Approved: 'Approved',
+  Rejected: 'Rejected',
+  Cancelled: 'Cancelled'
 } as const;
 export type ApprovalStatus = typeof ApprovalStatus[keyof typeof ApprovalStatus];
 
 export const AttendanceSource = {
-  Biometric: 'BIOMETRIC',
-  Mobile: 'MOBILE',
-  Manual: 'MANUAL',
-  Web: 'WEB',
-  Import: 'IMPORT'
+  Biometric: 'Biometric',
+  Mobile: 'Mobile',
+  Manual: 'Manual',
+  Web: 'Web',
+  Import: 'Import'
 } as const;
 export type AttendanceSource = typeof AttendanceSource[keyof typeof AttendanceSource];
 
 export const PermissionStatus = {
-  Pending: 'PENDING',
-  Approved: 'APPROVED',
-  Rejected: 'REJECTED',
-  Cancelled: 'CANCELLED'
+  Pending: 'Pending',
+  Approved: 'Approved',
+  Rejected: 'Rejected',
+  Cancelled: 'Cancelled'
 } as const;
 export type PermissionStatus = typeof PermissionStatus[keyof typeof PermissionStatus];
 

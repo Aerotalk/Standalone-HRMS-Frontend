@@ -6,6 +6,7 @@ import Drawer from '../../../../components/ui/Drawer';
 import type { ExpenseClaim } from '../../../../types/expense-claims.types';
 import toast from 'react-hot-toast';
 import { api } from '../../../../lib/api';
+import { formatCurrency } from '../../../../lib/currency';
 
 export default function PendingApprovals() {
   const [claims, setClaims] = useState<ExpenseClaim[]>([]);
@@ -25,15 +26,15 @@ export default function PendingApprovals() {
         data = apiClaims.filter((c: any) => c.status === 'Submitted' || c.status?.includes('Level')).map((c: any) => ({
           id: c.id,
           claimNo: c.claimNo || `CLM-${c.id.slice(0, 4)}`,
-          employeeId: c.employee?.firstName ? `${c.employee.firstName} ${c.employee.lastName}` : (c.employeeId || 'EMP-001'),
-          departmentId: c.department?.departmentName,
+          employeeId: c.employeeName || (c.employee?.firstName ? `${c.employee.firstName} ${c.employee.lastName || ''}`.trim() : (c.employeeId || 'Unknown')),
+          departmentId: c.departmentName || c.department?.departmentName,
           templateId: c.template?.id || c.templateId,
           title: c.title,
           totalClaimed: c.totalClaimed || 0,
           approvedAmount: c.approvedAmount || 0,
           status: c.status || 'Submitted',
           submittedOn: c.submittedOn || c.createdAt,
-          currency: c.currency || 'USD',
+          currency: c.currency || 'INR',
           createdAt: c.createdAt,
           updatedAt: c.updatedAt
         }));
@@ -86,7 +87,7 @@ export default function PendingApprovals() {
     { 
       key: 'totalClaimed', 
       label: 'Total Claimed',
-      render: (val: number, row: any) => `${row.currency} ${(val || 0).toFixed(2)}`
+      render: (val: number, row: any) => formatCurrency(val || 0, row.currency || 'INR')
     },
     { key: 'status', label: 'Status' },
     { key: 'submittedOn', label: 'Submitted On', render: (val: string) => val ? new Date(val).toLocaleDateString() : '-' },
@@ -156,7 +157,7 @@ export default function PendingApprovals() {
                 </div>
                 <div>
                   <span className="text-gray-500 block">Total Claimed</span>
-                  <span className="font-medium text-gray-900 dark:text-white">{selectedClaim.currency} {selectedClaim.totalClaimed.toFixed(2)}</span>
+                  <span className="font-medium text-gray-900 dark:text-white">{formatCurrency(selectedClaim.totalClaimed, selectedClaim.currency || 'INR')}</span>
                 </div>
                 <div>
                   <span className="text-gray-500 block">Status</span>
@@ -180,7 +181,7 @@ export default function PendingApprovals() {
               </button>
               <button
                 onClick={() => handleApprove(selectedClaim.id, selectedClaim.totalClaimed)}
-                className="px-4 py-2 bg-primary text-white hover:bg-[#5d1943] rounded-md text-sm font-medium transition-colors"
+                className="px-4 py-2 bg-primary text-white hover:opacity-90 rounded-md text-sm font-medium transition-colors"
               >
                 Approve Full Amount
               </button>

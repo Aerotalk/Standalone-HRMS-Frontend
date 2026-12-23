@@ -1,13 +1,16 @@
 import { useState, useEffect } from 'react';
 import { Loader2, CheckSquare } from 'lucide-react';
 import { api } from '../../../../lib/api';
+import { formatCurrency } from '../../../../lib/currency';
 import toast from 'react-hot-toast';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 
 export default function ApprovalsHistory() {
   const [claims, setClaims] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
+  const location = useLocation();
+  const basePath = location.pathname.split('/hrms')[0] || '/companydashboard';
 
   useEffect(() => {
     fetchData();
@@ -90,11 +93,11 @@ export default function ApprovalsHistory() {
                     <td className="px-4 py-3 text-gray-900 dark:text-white font-medium">{claim.claimNo || `CLM-${claim.id?.slice(0,4)}`}</td>
                     <td className="px-4 py-3 text-gray-700 dark:text-gray-300">{formatDate(claim.createdAt || claim.submittedOn)}</td>
                     <td className="px-4 py-3 text-gray-700 dark:text-gray-300">
-                      {claim.employee?.firstName ? `${claim.employee.firstName} ${claim.employee.lastName}` : 'Unknown'}
+                      {claim.employeeName || (claim.employee?.firstName ? `${claim.employee.firstName} ${claim.employee.lastName || ''}`.trim() : 'Unknown')}
                     </td>
                     <td className="px-4 py-3 text-gray-700 dark:text-gray-300 max-w-[200px] truncate" title={claim.title}>{claim.title}</td>
                     <td className="px-4 py-3 text-gray-900 dark:text-white text-right font-medium">
-                      {(claim.approvedAmount || claim.totalClaimed || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {claim.currency}
+                      {formatCurrency(claim.approvedAmount || claim.totalClaimed || 0, claim.currency || 'INR')}
                     </td>
                     <td className="px-4 py-3">
                       <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(claim.status)}`}>
@@ -103,8 +106,8 @@ export default function ApprovalsHistory() {
                     </td>
                     <td className="px-4 py-3 text-center">
                       <button
-                        onClick={() => navigate(`/companydashboard/hrms/expense-claims/claims/${claim.id}`)}
-                        className="text-primary hover:text-primary-dark font-medium text-xs"
+                        onClick={() => navigate(`${basePath}/hrms/expense-claims/claim/${claim.id}`)}
+                        className="text-primary hover:underline font-medium text-xs"
                       >
                         View Details
                       </button>

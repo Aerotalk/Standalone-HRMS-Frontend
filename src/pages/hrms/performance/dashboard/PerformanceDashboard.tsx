@@ -11,6 +11,7 @@ import {
   GitCommitHorizontal
 } from 'lucide-react';
 import { performanceService } from '../../../../services/performance.service';
+import { usePermissions } from '../../../../hooks/usePermissions';
 import { useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
@@ -43,6 +44,8 @@ function EmptyState({ icon: Icon, title, description, actionLabel, onAction }: {
 
 export default function PerformanceDashboard() {
   const navigate = useNavigate();
+  const { can } = usePermissions();
+  const canManage = can('hrms.performance.manage');
   const [loading, setLoading] = useState(true);
 
   const [kpis, setKpis] = useState<any>({
@@ -117,18 +120,20 @@ export default function PerformanceDashboard() {
         <div className="flex gap-2">
           <button 
             className="flex items-center px-4 py-2 bg-white dark:bg-[#181a1f] border border-gray-200 dark:border-white/10 text-gray-700 dark:text-gray-300 text-sm font-medium rounded-sm hover:bg-gray-50 dark:hover:bg-white/5 transition-colors shadow-sm" 
-            onClick={() => navigate('../goals/new')}
+            onClick={() => navigate('../goal/new')}
           >
             <Plus size={16} className="mr-2" />
             Create Goal
           </button>
-          <button 
-            className="flex items-center px-4 py-2 bg-primary hover:bg-primary-dark text-white text-sm font-medium rounded-sm shadow-sm transition-colors" 
-            onClick={() => navigate('../cycles/new')}
-          >
-            <Plus size={16} className="mr-2" />
-            New Cycle
-          </button>
+          {canManage && (
+            <button 
+              className="flex items-center px-4 py-2 bg-primary hover:opacity-90 text-white text-sm font-medium rounded-sm shadow-sm transition-colors" 
+              onClick={() => navigate('../cycle/new')}
+            >
+              <Plus size={16} className="mr-2" />
+              New Cycle
+            </button>
+          )}
         </div>
       </div>
 
@@ -201,7 +206,7 @@ export default function PerformanceDashboard() {
                 title="No goals tracked yet"
                 description="Create goals for your employees and assign them to an appraisal cycle. Top goals by progress will appear here."
                 actionLabel="+ Create First Goal"
-                onAction={() => navigate('../goals/new')}
+                onAction={() => navigate('../goal/new')}
               />
             )}
           </div>
@@ -235,8 +240,8 @@ export default function PerformanceDashboard() {
                   icon={GitCommitHorizontal}
                   title="No active cycles"
                   description="Start an appraisal cycle to begin tracking employee performance across departments."
-                  actionLabel="+ New Cycle"
-                  onAction={() => navigate('../cycles/new')}
+                  actionLabel={canManage ? '+ New Cycle' : undefined}
+                  onAction={canManage ? () => navigate('../cycle/new') : undefined}
                 />
               </div>
             )}
@@ -255,11 +260,11 @@ export default function PerformanceDashboard() {
                     <Tooltip 
                       cursor={{ fill: 'transparent' }}
                       contentStyle={{ backgroundColor: '#181a1f', borderColor: '#374151', color: '#fff', borderRadius: '4px' }}
-                      itemStyle={{ color: '#e6a8d0' }}
+                      itemStyle={{ color: '#93c5fd' }}
                     />
                     <Bar 
                       dataKey="rating" 
-                      fill="#792359" 
+                      fill="#2563eb" 
                       radius={[4, 4, 0, 0]} 
                       barSize={40}
                       animationDuration={1500}

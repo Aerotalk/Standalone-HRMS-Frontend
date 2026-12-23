@@ -6,9 +6,10 @@ import { useNavigate } from 'react-router-dom';
 
 export default function WorkforceDashboard() {
   const navigate = useNavigate();
+  const todayStr = new Date().toISOString().slice(0, 10);
   const { kpis, loading: kpisLoading } = useDashboardKPIs();
-  const { data: attendanceData, loading: attLoading } = useAttendanceRecords({ page: 1, limit: 5 });
-  const { data: leaveDataRes, loading: leaveLoading } = useLeaveApplications({ page: 1, limit: 5, status: 'PENDING' });
+  const { data: attendanceData, loading: attLoading } = useAttendanceRecords({ startDate: todayStr, endDate: todayStr });
+  const { data: leaveDataRes, loading: leaveLoading } = useLeaveApplications({ status: 'Pending' });
 
   const loading = kpisLoading || attLoading || leaveLoading;
 
@@ -21,8 +22,8 @@ export default function WorkforceDashboard() {
     { label: 'Absent', key: 'absent', icon: UserMinus, color: 'text-red-500', bgColor: 'bg-red-50 dark:bg-red-900/20', path: '../attendance/daily?status=Absent' },
     { label: 'Late Arrivals', key: 'late', icon: Clock, color: 'text-amber-500', bgColor: 'bg-amber-50 dark:bg-amber-900/20', path: '../attendance/daily?status=Late' },
     { label: 'On Leave', key: 'onLeave', icon: Calendar, color: 'text-blue-500', bgColor: 'bg-blue-50 dark:bg-blue-900/20', path: '../attendance/daily?status=Leave' },
-    { label: 'Pending Leave', key: 'pendingRequests', icon: FileText, color: 'text-purple-500', bgColor: 'bg-purple-50 dark:bg-purple-900/20', path: '../leave/approval-queue' },
-    { label: 'Regularization', key: 'regularization', icon: CheckSquare, color: 'text-cyan-500', bgColor: 'bg-cyan-50 dark:bg-cyan-900/20', path: '../attendance/regularization' },
+    { label: 'Pending Leave', key: 'pendingRequests', icon: FileText, color: 'text-purple-500', bgColor: 'bg-purple-50 dark:bg-purple-900/20', path: '../leave/approvals' },
+    { label: 'Regularizations', key: 'regularization', icon: CheckSquare, color: 'text-cyan-500', bgColor: 'bg-cyan-50 dark:bg-cyan-900/20', path: '../attendance/regularization' },
   ];
 
   if (loading) {
@@ -48,18 +49,18 @@ export default function WorkforceDashboard() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
         {KPI_CONFIG.map((kpi, i) => (
           <div 
             key={i} 
             onClick={() => navigate(kpi.path)}
-            className="bg-white dark:bg-[#181a1f] p-5 rounded-sm shadow-sm border border-gray-200 dark:border-white/5 flex flex-col justify-between hover:border-primary/30 hover:bg-gray-50 dark:hover:bg-white/[0.02] transition-colors group cursor-pointer"
+            className="bg-white dark:bg-[#181a1f] p-4 rounded-sm shadow-sm border border-gray-200 dark:border-white/5 flex flex-col justify-between hover:border-primary/30 hover:bg-gray-50 dark:hover:bg-white/[0.02] transition-colors group cursor-pointer"
           >
-            <div className="flex items-center gap-3 mb-3">
-              <div className={`p-2 rounded-sm border ${kpi.bgColor} border-transparent`}>
-                <kpi.icon size={18} className={kpi.color} strokeWidth={2} />
+            <div className="flex items-center gap-2.5 mb-3 min-w-0">
+              <div className={`p-2 rounded-sm border ${kpi.bgColor} border-transparent shrink-0`}>
+                <kpi.icon size={16} className={kpi.color} strokeWidth={2} />
               </div>
-              <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">{kpi.label}</span>
+              <span className="text-xs font-semibold text-gray-700 dark:text-gray-300 truncate" title={kpi.label}>{kpi.label}</span>
             </div>
             <div className="flex flex-col gap-1">
               <div className="text-2xl font-bold text-gray-900 dark:text-white leading-none">
@@ -96,7 +97,7 @@ export default function WorkforceDashboard() {
                 {attendanceData?.slice(0, 5).map((att: any, i: number) => (
                   <tr key={i} className="hover:bg-gray-50 dark:hover:bg-white/[0.02]">
                     <td className="px-3 py-2 text-gray-900 dark:text-gray-100 font-medium">
-                      {att.employeeName || (att.employee?.firstName ? `${att.employee.firstName} ${att.employee.lastName}` : 'John Doe')}
+                      {att.employeeName || (att.employee?.firstName ? `${att.employee.firstName} ${att.employee.lastName || ''}`.trim() : 'Employee')}
                     </td>
                     <td className="px-3 py-2 text-gray-500">{att.shiftName || att.shift?.shiftName || 'GS'}</td>
                     <td className="px-3 py-2 text-gray-500">{att.checkIn ? new Date(att.checkIn).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : '--:--'}</td>
@@ -134,13 +135,13 @@ export default function WorkforceDashboard() {
               <div key={i} className="flex justify-between items-center bg-gray-50 dark:bg-white/5 p-2 rounded-sm border border-transparent hover:border-gray-200 dark:hover:border-white/10">
                 <div>
                   <p className="text-xs font-semibold text-gray-900 dark:text-white">
-                    {leave.employee?.firstName ? `${leave.employee.firstName} ${leave.employee.lastName}` : 'Jane Smith'}
+                    {leave.employeeName || (leave.employee?.firstName ? `${leave.employee.firstName} ${leave.employee.lastName || ''}`.trim() : 'Employee')}
                   </p>
                   <p className="text-[10px] text-gray-500">
-                    {leave.leaveType?.name || 'Leave'} • {leave.numberOfDays || 1} Day(s)
+                    {leave.leaveTypeName || leave.leaveType?.name || 'Leave'} • {leave.duration ?? leave.numberOfDays ?? 1} Day(s)
                   </p>
                 </div>
-                <button className="text-xs bg-primary text-white px-2 py-1 rounded-sm hover:bg-primary-dark" onClick={() => navigate('../leave/approval-queue')}>Review</button>
+                <button className="text-xs bg-primary text-white px-2 py-1 rounded-sm hover:opacity-90" onClick={() => navigate('../leave/approvals')}>Review</button>
               </div>
             ))}
             {(!leaveDataRes || leaveDataRes.length === 0) && (

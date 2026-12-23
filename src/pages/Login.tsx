@@ -2,9 +2,10 @@ import { useState } from 'react';
 import logo from '../assets/BumbleERPLogo.png';
 import { AlertCircle, Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import FunkyLoader from '../components/ui/FunkyLoader';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useAuth, type User } from '../contexts/AuthContext';
+import { getHomePathForUser } from '../components/AccessDenied';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -18,7 +19,7 @@ export default function Login() {
   const { login } = useAuth();
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#fcf9fb] relative overflow-hidden">
+    <div className="min-h-screen flex items-center justify-center bg-[#f8f9fc] relative overflow-hidden">
       <div className="relative z-10 w-full max-w-[440px] px-6">
         {errorMsg && (
           <div className="mb-4 flex items-center gap-3 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg shadow-sm">
@@ -70,21 +71,15 @@ export default function Login() {
                   effectivePermissions: response.effectivePermissions || [],
                   profilePhotoId: response.profilePhotoId || null,
                   companyLogoId: response.companyLogoId || null,
+                  primaryColor: response.primaryColor || null,
+                  secondaryColor: response.secondaryColor || null,
+                  sidebarColor: response.sidebarColor || null,
                   mfaEnabled: !!response.mfaEnabled
                 };
 
                 login(userData);
                 sessionStorage.setItem('showWelcomeToast', 'true');
-
-                if (userData.roles.includes('ROLE_SUPER_ADMIN')) {
-                  navigate('/superadmin/organizations');
-                } else if (userData.roles.includes('ROLE_COMPANY_ADMIN')) {
-                  navigate('/companydashboard');
-                } else if (userData.roles.includes('ROLE_EMPLOYEE')) {
-                  navigate('/employeedashboard');
-                } else {
-                  navigate('/orgdashboard');
-                }
+                navigate(getHomePathForUser(userData.roles, userData.effectivePermissions), { replace: true });
               } catch (err: any) {
                 setErrorMsg(err?.message || 'Invalid email or password.');
               } finally {
@@ -107,9 +102,14 @@ export default function Login() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-semibold text-gray-700 flex">
-                Password <span className="text-primary ml-1">*</span>
-              </label>
+              <div className="flex items-center justify-between">
+                <label className="text-sm font-semibold text-gray-700 flex">
+                  Password <span className="text-primary ml-1">*</span>
+                </label>
+                <Link to="/forgot-password" className="text-xs font-medium text-primary hover:underline">
+                  Forgot password?
+                </Link>
+              </div>
               <div className="relative">
                 <input
                   type={showPassword ? 'text' : 'password'}

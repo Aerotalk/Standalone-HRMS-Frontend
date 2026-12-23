@@ -8,10 +8,13 @@ import CustomSelect from '../../../../components/ui/CustomSelect';
 import EmployeeSelector from '../../../../components/hrms/EmployeeSelector';
 import SmartActionMenu from '../../../../components/ui/SmartActionMenu';
 import { useAttendanceRecords } from '../hooks';
-import { AttendanceStatus, ApprovalStatus } from '../types';
+import { AttendanceStatus } from '../types';
 import type { AttendanceRecord } from '../types';
+import { usePermissions } from '../../../../hooks/usePermissions';
 
 export default function DailyAttendance() {
+  const { can } = usePermissions();
+  const canManage = can('hrms.attendance.manage');
   const [searchParams] = useSearchParams();
   const [view, setView] = useState<'table' | 'calendar'>('calendar');
   const [filters, setFilters] = useState({ 
@@ -105,12 +108,13 @@ export default function DailyAttendance() {
       key: 'status', 
       label: 'Status', 
       sortable: true,
-      render: (val: AttendanceStatus) => {
+      render: (val: string) => {
+        const norm = (val || '').toLowerCase();
         const displayVal = val ? val.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ') : '-';
         return (
           <span className={`px-2 py-0.5 rounded-sm text-[10px] font-medium tracking-wide ${
-            val === AttendanceStatus.Present ? 'bg-green-100 text-green-700 dark:bg-green-500/10 dark:text-green-400' : 
-            val === AttendanceStatus.Absent ? 'bg-red-100 text-red-700 dark:bg-red-500/10 dark:text-red-400' :
+            norm === 'present' ? 'bg-green-100 text-green-700 dark:bg-green-500/10 dark:text-green-400' : 
+            norm === 'absent' ? 'bg-red-100 text-red-700 dark:bg-red-500/10 dark:text-red-400' :
             'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300'
           }`}>
             {displayVal}
@@ -123,7 +127,7 @@ export default function DailyAttendance() {
       key: 'regularizationStatus', 
       label: 'Regularized', 
       sortable: true,
-      render: (val: ApprovalStatus) => val === ApprovalStatus.Approved ? <span className="text-blue-500 font-medium text-xs">Yes</span> : <span className="text-gray-400 text-xs">No</span>
+      render: (val: string) => (val || '').toLowerCase() === 'approved' ? <span className="text-blue-500 font-medium text-xs">Yes</span> : <span className="text-gray-400 text-xs">No</span>
     },
     {
       key: 'actions',
@@ -139,20 +143,23 @@ export default function DailyAttendance() {
          <button onClick={() => { setIsOpen(false); navigate(`${basePath}/hrms/workforce/attendance/record/${row.id}?mode=view`); }} className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5 flex items-center gap-2">
            <Eye size={14} /> View Details
          </button>
-         <button onClick={() => { setIsOpen(false); navigate(`${basePath}/hrms/workforce/attendance/record/${row.id}`); }} className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5 flex items-center gap-2">
-           <Edit2 size={14} /> Edit Attendance
-         </button>
+         {canManage && (
+           <button onClick={() => { setIsOpen(false); navigate(`${basePath}/hrms/workforce/attendance/record/${row.id}`); }} className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5 flex items-center gap-2">
+             <Edit2 size={14} /> Edit Attendance
+           </button>
+         )}
          <div className="h-px bg-gray-100 dark:bg-white/10 my-1" />
-         <button onClick={() => setIsOpen(false)} className="w-full text-left px-4 py-2 text-sm text-primary dark:text-secondary hover:bg-primary/5 dark:hover:bg-secondary/10 flex items-center gap-2">
+         <button onClick={() => { setIsOpen(false); navigate(`${basePath}/hrms/workforce/regularization/new`); }} className="w-full text-left px-4 py-2 text-sm text-primary dark:text-secondary hover:bg-primary/5 dark:hover:bg-secondary/10 flex items-center gap-2">
            <AlertCircle size={14} /> Regularize
          </button>
       </SmartActionMenu>
     );
   };
 
-  const presentCount = data.filter(d => d.status === AttendanceStatus.Present).length;
-  const leaveCount = data.filter(d => d.status === AttendanceStatus.Leave).length;
-  const absentCount = data.filter(d => d.status === AttendanceStatus.Absent).length;
+  const matchStatus = (s: string | undefined, target: string) => (s || '').toLowerCase() === target.toLowerCase();
+  const presentCount = data.filter(d => matchStatus(d.status, 'Present')).length;
+  const leaveCount = data.filter(d => matchStatus(d.status, 'Leave')).length;
+  const absentCount = data.filter(d => matchStatus(d.status, 'Absent')).length;
   const totalDays = presentCount + leaveCount + absentCount || 1; // avoid / 0
 
   return (

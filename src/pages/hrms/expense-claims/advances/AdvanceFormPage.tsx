@@ -10,13 +10,14 @@ import CustomDatePicker from '../../../../components/ui/CustomDatePicker';
 import CustomSelect from '../../../../components/ui/CustomSelect';
 import EmployeeSelector from '../../../../components/hrms/EmployeeSelector';
 import { api } from '../../../../lib/api';
+import { usePermissions } from '../../../../hooks/usePermissions';
 import toast from 'react-hot-toast';
 
 const defaultEmptyAdvance: Partial<AdvanceFormValues> = {
   employee: '',
   tripOrProject: '',
   purpose: '',
-  currency: 'USD',
+  currency: 'INR',
   amount: 0,
 };
 
@@ -28,6 +29,8 @@ export default function AdvanceFormPage() {
   const mode = id === 'new' ? 'create' : (queryParams.get('mode') === 'view' ? 'view' : 'edit');
   const basePath = location.pathname.split('/hrms')[0] || '/companydashboard';
   const readOnly = mode === 'view';
+  const { can } = usePermissions();
+  const canPickEmployee = can('hrms.expense_claims.manage') || can('hrms.expense_claims.approve');
   
   const form = useForm<AdvanceFormValues>({
     resolver: zodResolver(advanceSchema) as any,
@@ -37,8 +40,12 @@ export default function AdvanceFormPage() {
   useEffect(() => {
     if (mode !== 'create' && id) {
       fetchData();
+    } else if (mode === 'create' && !canPickEmployee) {
+      api.get('/admin/employees/me').then((me: any) => {
+        if (me?.id) form.setValue('employee', me.id);
+      }).catch(() => {});
     }
-  }, [id, mode]);
+  }, [id, mode, canPickEmployee]);
 
   const fetchData = async () => {
     try {
@@ -88,7 +95,7 @@ export default function AdvanceFormPage() {
       }
       navigate(`${basePath}/hrms/expense-claims/advances`);
     } catch (err: any) {
-      toast.error('Error saving advance');
+      toast.error(err?.message || 'Error saving advance');
     }
   };
 
@@ -191,7 +198,7 @@ export default function AdvanceFormPage() {
                   <div>
                     <label className={formStyles.label}>Currency *</label>
                     <CustomSelect
-                      options={[{label: 'USD', value: 'USD'}, {label: 'INR', value: 'INR'}, {label: 'EUR', value: 'EUR'}]}
+                      options={[{label: 'INR (₹)', value: 'INR'}, {label: 'USD ($)', value: 'USD'}, {label: 'EUR (€)', value: 'EUR'}]}
                       value={form.watch('currency')}
                       onChange={(val) => form.setValue('currency', val as any)}
                       disabled={readOnly}

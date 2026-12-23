@@ -39,26 +39,26 @@ const baseEmployeeFormSchema = z.object({
   workEmail: z.string().email('Invalid email format').min(1, 'Work Email is required'),
   phone: z.string().min(1, 'Phone is required'),
   alternatePhone: z.string().optional().or(z.literal('')),
-  dateOfBirth: z.string().min(1, 'Date of Birth is required'),
-  gender: z.string().min(1, 'Gender is required'),
-  maritalStatus: z.string().min(1, 'Marital Status is required'),
-  bloodGroup: z.string().min(1, 'Blood Group is required'),
-  nationality: z.string().min(1, 'Nationality is required'),
-  profilePhoto: z.any().refine((val) => val !== undefined && val !== null && val !== '', 'Profile Photo is required'),
+  dateOfBirth: z.string().optional().or(z.literal('')),
+  gender: z.string().optional().or(z.literal('')),
+  maritalStatus: z.string().optional().or(z.literal('')),
+  bloodGroup: z.string().optional().or(z.literal('')),
+  nationality: z.string().optional().or(z.literal('')),
+  profilePhoto: z.any().optional(),
   
   // Tab 1 - Basic Info - Employment
-  dateOfJoining: z.string().min(1, 'Date of Joining is required'),
-  employmentType: z.string().min(1, 'Employment Type is required'),
-  companyId: z.string().min(1, 'Company is required'),
-  departmentId: z.string().min(1, 'Department is required'),
-  designationId: z.string().min(1, 'Designation is required'),
-  location: z.string().min(1, 'Location is required'),
-  grade: z.string().min(1, 'Grade/Band is required'),
-  reportingManagerId: z.string().min(1, 'Reporting Manager is required'),
-  hrManagerId: z.string().min(1, 'HR Manager is required'),
-  weeklyOff: z.string().min(1, 'Weekly Off is required'),
+  dateOfJoining: z.string().optional().or(z.literal('')),
+  employmentType: z.string().optional().or(z.literal('')),
+  companyId: z.string().optional().or(z.literal('')),
+  departmentId: z.string().optional().or(z.literal('')),
+  designationId: z.string().optional().or(z.literal('')),
+  location: z.string().optional().or(z.literal('')),
+  grade: z.string().optional().or(z.literal('')),
+  reportingManagerId: z.string().optional().or(z.literal('')),
+  hrManagerId: z.string().optional().or(z.literal('')),
+  weeklyOff: z.string().optional().or(z.literal('')),
   fatherName: z.string().optional(),
-  noticePeriodDays: z.number().min(0, 'Notice Period is required'),
+  noticePeriodDays: z.preprocess((v) => (v === '' || v === null || v === undefined ? undefined : Number(v)), z.number().min(0, 'Notice Period cannot be negative').optional()),
 
   // Tab 2 - Address
   sameAsPresentAddress: z.boolean().default(false),
@@ -168,7 +168,42 @@ const baseEmployeeFormSchema = z.object({
   employmentStatus: z.string().default('ACTIVE'),
 });
 
+function calculateAgeYears(dobStr: string, refDate: Date): number {
+  const dob = new Date(dobStr);
+  let age = refDate.getFullYear() - dob.getFullYear();
+  const m = refDate.getMonth() - dob.getMonth();
+  if (m < 0 || (m === 0 && refDate.getDate() < dob.getDate())) {
+    age--;
+  }
+  return age;
+}
+
 export const employeeFormSchema = baseEmployeeFormSchema
+  .refine(data => {
+    if (!data.dateOfBirth) return true;
+    const dob = new Date(data.dateOfBirth);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return dob < today;
+  }, {
+    message: "Date of Birth must be in the past",
+    path: ["dateOfBirth"]
+  })
+  .refine(data => {
+    if (!data.dateOfBirth || !data.dateOfJoining) return true;
+    return new Date(data.dateOfBirth) < new Date(data.dateOfJoining);
+  }, {
+    message: "Date of Birth must be earlier than Date of Joining",
+    path: ["dateOfBirth"]
+  })
+  .refine(data => {
+    if (!data.dateOfBirth) return true;
+    const ref = data.dateOfJoining ? new Date(data.dateOfJoining) : new Date();
+    return calculateAgeYears(data.dateOfBirth, ref) >= 18;
+  }, {
+    message: "Employee must be at least 18 years old",
+    path: ["dateOfBirth"]
+  })
   .refine(data => !data.confirmAccountNumber || data.accountNumber === data.confirmAccountNumber, {
     message: "Account numbers don't match",
     path: ["confirmAccountNumber"]
@@ -190,10 +225,4 @@ export const employeeFormSchema = baseEmployeeFormSchema
 
 export type EmployeeFormValues = z.infer<typeof employeeFormSchema>;
 
-export const createEmployeeFormSchema = employeeFormSchema.refine(
-  data => data.alternatePhone && data.alternatePhone.trim().length > 0,
-  {
-    message: "Alternate Phone is required",
-    path: ["alternatePhone"]
-  }
-);
+export const createEmployeeFormSchema = employeeFormSchema;

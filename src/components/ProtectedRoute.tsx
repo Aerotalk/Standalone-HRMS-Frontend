@@ -2,15 +2,22 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import FunkyLoader from './ui/FunkyLoader';
+import AccessDenied, { getHomePathForUser } from './AccessDenied';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
   allowedRoles?: string[];
   requiredPermission?: string;
+  blockEmployeeOnly?: boolean;
 }
 
-export default function ProtectedRoute({ children, allowedRoles, requiredPermission }: ProtectedRouteProps) {
-  const { isAuthenticated, isLoading } = useAuth();
+export default function ProtectedRoute({
+  children,
+  allowedRoles,
+  requiredPermission,
+  blockEmployeeOnly = false,
+}: ProtectedRouteProps) {
+  const { isAuthenticated, isLoading, user } = useAuth();
   const { can, hasRole } = usePermissions();
   const location = useLocation();
 
@@ -22,29 +29,24 @@ export default function ProtectedRoute({ children, allowedRoles, requiredPermiss
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
+  const homePath = user ? getHomePathForUser(user.roles, user.effectivePermissions) : '/login';
+
+  if (blockEmployeeOnly && user) {
+    const isEmployeeOnly = homePath === '/employeedashboard';
+    if (isEmployeeOnly) {
+      return <AccessDenied title="Restricted Area" message="This administrative portal is only accessible to authorized HR, Finance, Compliance, or Admin users." />;
+    }
+  }
+
   if (allowedRoles && allowedRoles.length > 0) {
     const hasAllowedRole = allowedRoles.some(role => hasRole(role));
     if (!hasAllowedRole) {
-      if (hasRole('ROLE_SUPER_ADMIN')) {
-        return <Navigate to="/superadmin/organizations" replace />;
-      }
-      return <Navigate to="/orgdashboard" replace />;
+      return <Navigate to={homePath} replace />;
     }
   }
 
   if (requiredPermission && !can(requiredPermission)) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-screen p-8 text-center bg-gray-50 dark:bg-[#0f1115]">
-        <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-4">403 Forbidden</h1>
-        <p className="text-gray-600 dark:text-gray-400 mb-8">You do not have permission to access this page.</p>
-        <button 
-          onClick={() => window.history.back()}
-          className="px-4 py-2 bg-primary text-white rounded-sm hover:bg-primary-dark transition-colors"
-        >
-          Go Back
-        </button>
-      </div>
-    );
+    return <AccessDenied />;
   }
 
   return <>{children}</>;

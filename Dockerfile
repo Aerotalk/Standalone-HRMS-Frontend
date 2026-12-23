@@ -1,5 +1,7 @@
 FROM node:22-alpine AS builder
 WORKDIR /app
+ARG VITE_API_URL=https://hrmsbackend-824gn.ondigitalocean.app/api
+ENV VITE_API_URL=$VITE_API_URL
 COPY package.json package-lock.json* ./
 RUN npm ci || npm install --no-audit --no-fund
 COPY . .

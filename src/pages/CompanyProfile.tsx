@@ -101,7 +101,7 @@ export default function CompanyProfile() {
   const [showToast, setShowToast] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
-  const API_BASE_URL = import.meta.env.VITE_API_URL || '';
+  const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -267,9 +267,9 @@ export default function CompanyProfile() {
       setIsDirty(false);
       setShowToast(true);
       setTimeout(() => setShowToast(false), 3000);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to update company profile', err);
-      alert('Failed to update company profile');
+      toast.error(err?.message || 'Failed to update company profile');
       throw err; // Propagate error for the modal to handle
     } finally {
       setIsSaving(false);
@@ -434,15 +434,15 @@ export default function CompanyProfile() {
             <div>
               <label className={formStyles.label}>Primary Color</label>
               <div className="flex items-center gap-3 w-full px-3 py-2 bg-gray-50 dark:bg-black/20 border border-gray-200 dark:border-white/10 rounded-sm">
-                <input type="color" value={formData.primaryColor || '#792359'} onChange={(e) => updateField('primaryColor', e.target.value)} className="h-6 w-6 rounded cursor-pointer border-0 p-0" />
-                <span className="text-sm font-medium text-gray-700 dark:text-gray-300 uppercase">{formData.primaryColor || '#792359'}</span>
+                <input type="color" value={formData.primaryColor || '#2563eb'} onChange={(e) => updateField('primaryColor', e.target.value)} className="h-6 w-6 rounded cursor-pointer border-0 p-0" />
+                <span className="text-sm font-medium text-gray-700 dark:text-gray-300 uppercase">{formData.primaryColor || '#2563eb'}</span>
               </div>
             </div>
             <div>
               <label className={formStyles.label}>Secondary Color</label>
               <div className="flex items-center gap-3 w-full px-3 py-2 bg-gray-50 dark:bg-black/20 border border-gray-200 dark:border-white/10 rounded-sm">
-                <input type="color" value={formData.secondaryColor || '#E6A8D0'} onChange={(e) => updateField('secondaryColor', e.target.value)} className="h-6 w-6 rounded cursor-pointer border-0 p-0" />
-                <span className="text-sm font-medium text-gray-700 dark:text-gray-300 uppercase">{formData.secondaryColor || '#E6A8D0'}</span>
+                <input type="color" value={formData.secondaryColor || '#64748b'} onChange={(e) => updateField('secondaryColor', e.target.value)} className="h-6 w-6 rounded cursor-pointer border-0 p-0" />
+                <span className="text-sm font-medium text-gray-700 dark:text-gray-300 uppercase">{formData.secondaryColor || '#64748b'}</span>
               </div>
             </div>
             <div>

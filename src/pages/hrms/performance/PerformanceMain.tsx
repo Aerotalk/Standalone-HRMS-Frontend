@@ -1,6 +1,8 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
 import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import Tabs from '../../../components/Tabs';
+import { usePermissions } from '../../../hooks/usePermissions';
+import PermissionGate from '../../../components/PermissionGate';
 
 // Lazy load the sub-modules
 const PerformanceDashboard = lazy(() => import('./dashboard/PerformanceDashboard'));
@@ -28,26 +30,36 @@ const ModuleLoader = () => (
 export default function PerformanceMain() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { can } = usePermissions();
+  const basePath = location.pathname.split('/hrms')[0] || '/companydashboard';
+  const canManage = can('hrms.performance.manage');
 
-  const tabs = [
-    { id: 'dashboard', label: 'Dashboard' },
-    { id: 'cycles', label: 'Appraisal Cycles' },
-    { id: 'goals', label: 'Goals & KRAs' },
-    { id: 'employee-reviews', label: 'Employee Reviews' },
-    { id: 'manager-reviews', label: 'Manager Reviews' },
-    { id: 'calibration', label: 'Calibration' },
-    { id: 'templates', label: 'Templates' },
-    { id: 'reports', label: 'Reports' },
-  ];
+  const tabs = useMemo(() => {
+    const list = [
+      { id: 'dashboard', label: 'Dashboard' },
+      { id: 'cycles', label: 'Appraisal Cycles' },
+      { id: 'goals', label: 'Goals & KRAs' },
+      { id: 'employee-reviews', label: 'Employee Reviews' },
+    ];
+    if (canManage) {
+      list.push(
+        { id: 'manager-reviews', label: 'Manager Reviews' },
+        { id: 'calibration', label: 'Calibration' },
+        { id: 'templates', label: 'Templates' },
+        { id: 'reports', label: 'Reports' }
+      );
+    }
+    return list;
+  }, [canManage]);
 
   // Determine active tab from URL
   const pathParts = location.pathname.split('/');
-  const activeTabId = pathParts[pathParts.length - 1] === 'performance' 
-    ? 'dashboard' 
+  const activeTabId = pathParts[pathParts.length - 1] === 'performance'
+    ? 'dashboard'
     : pathParts.find(p => tabs.some(t => t.id === p)) || 'dashboard';
 
   const handleTabChange = (tabId: string) => {
-    navigate(`/companydashboard/hrms/performance/${tabId}`);
+    navigate(`${basePath}/hrms/performance/${tabId}`);
   };
 
   return (
@@ -62,15 +74,15 @@ export default function PerformanceMain() {
             <Route path="/" element={<Navigate to="dashboard" replace />} />
             <Route path="dashboard" element={<PerformanceDashboard />} />
             <Route path="cycles/*" element={<AppraisalCycles />} />
-            <Route path="cycle/:id" element={<CycleFormPage />} />
+            <Route path="cycle/:id" element={<PermissionGate permission="hrms.performance.manage" showDenied><CycleFormPage /></PermissionGate>} />
             <Route path="goals/*" element={<GoalsList />} />
             <Route path="goal/:id" element={<GoalFormPage />} />
             <Route path="employee-reviews/*" element={<SelfReviewsList />} />
-            <Route path="manager-reviews/*" element={<ManagerReviewsQueue />} />
+            <Route path="manager-reviews/*" element={<PermissionGate permission="hrms.performance.manage" showDenied><ManagerReviewsQueue /></PermissionGate>} />
             <Route path="review/:id" element={<PerformanceFormPage />} />
-            <Route path="calibration/*" element={<CalibrationDashboard />} />
-            <Route path="templates/*" element={<TemplatesMain />} />
-            <Route path="reports/*" element={<PerformanceReports />} />
+            <Route path="calibration/*" element={<PermissionGate permission="hrms.performance.manage" showDenied><CalibrationDashboard /></PermissionGate>} />
+            <Route path="templates/*" element={<PermissionGate permission="hrms.performance.manage" showDenied><TemplatesMain /></PermissionGate>} />
+            <Route path="reports/*" element={<PermissionGate permission="hrms.performance.manage" showDenied><PerformanceReports /></PermissionGate>} />
           </Routes>
         </Suspense>
       </div>

@@ -37,6 +37,7 @@ export default function AdminProfile() {
   });
 
   const [isSaving, setIsSaving] = useState(false);
+  const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState('Profile updated successfully!');
   const [toastType, setToastType] = useState<'success' | 'error'>('success');
@@ -117,6 +118,36 @@ export default function AdminProfile() {
       showNotification('Profile photo removed', 'success');
     } catch (error: any) {
       showNotification(error?.message || 'Failed to remove photo', 'error');
+    }
+  };
+
+  const handlePasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!passwords.current || !passwords.new || !passwords.confirm) {
+      showNotification('Please fill in all password fields.', 'error');
+      return;
+    }
+    if (passwords.new.length < 8) {
+      showNotification('New password must be at least 8 characters.', 'error');
+      return;
+    }
+    if (passwords.new !== passwords.confirm) {
+      showNotification('Passwords do not match.', 'error');
+      return;
+    }
+    setIsUpdatingPassword(true);
+    try {
+      await api.put('/auth/password', {
+        currentPassword: passwords.current,
+        newPassword: passwords.new,
+      });
+      setPasswords({ current: '', new: '', confirm: '' });
+      showNotification('Password updated! Please sign in again.', 'success');
+      setTimeout(() => { window.location.href = '/login'; }, 1200);
+    } catch (error: any) {
+      showNotification(error?.message || 'Failed to update password', 'error');
+    } finally {
+      setIsUpdatingPassword(false);
     }
   };
 
@@ -264,7 +295,7 @@ export default function AdminProfile() {
               </h2>
             </div>
             <div className="p-6">
-              <form className="space-y-4" onSubmit={(e) => e.preventDefault()}>
+              <form className="space-y-4" onSubmit={handlePasswordSubmit}>
                 <div className="space-y-1.5">
                   <label className={formStyles.label}>Current Password</label>
                   <div className="relative">
@@ -311,7 +342,7 @@ export default function AdminProfile() {
                       value={passwords.confirm}
                       onChange={(e) => setPasswords({...passwords, confirm: e.target.value})}
                       placeholder="••••••••" 
-                      className={`\${formStyles.field(!!(passwords.confirm && passwords.new !== passwords.confirm))} pl-3 pr-10`} 
+                      className={`${formStyles.field(!!(passwords.confirm && passwords.new !== passwords.confirm))} pl-3 pr-10`} 
                     />
                     <button 
                       type="button"
@@ -327,8 +358,8 @@ export default function AdminProfile() {
                 </div>
                 
                 <div className="pt-2">
-                  <button type="submit" className="w-full flex items-center justify-center gap-2 bg-gray-800 hover:bg-gray-900 dark:bg-white/10 dark:hover:bg-white/20 text-white px-4 py-2 text-sm font-medium rounded-sm transition-colors border border-transparent dark:border-white/5">
-                    Update Password
+                  <button type="submit" disabled={isUpdatingPassword} className="w-full flex items-center justify-center gap-2 bg-gray-800 hover:bg-gray-900 dark:bg-white/10 dark:hover:bg-white/20 disabled:opacity-60 text-white px-4 py-2 text-sm font-medium rounded-sm transition-colors border border-transparent dark:border-white/5">
+                    {isUpdatingPassword ? 'Updating...' : 'Update Password'}
                   </button>
                 </div>
               </form>

@@ -7,10 +7,25 @@ import type { LeaveApplication } from '../types';
 import { CheckCircle, XCircle, Clock, Eye } from 'lucide-react';
 import SmartActionMenu from '../../../../components/ui/SmartActionMenu';
 import { Input as CustomInput } from '../../../../components/ui/input';
+import { useNavigate, useLocation } from 'react-router-dom';
 
 export default function ApprovalQueue() {
   const [searchTerm, setSearchTerm] = useState('');
-  const { data, loading, refresh } = useLeaveApplications({ status: LeaveStatus.Pending, search: searchTerm });
+  const navigate = useNavigate();
+  const location = useLocation();
+  const basePath = location.pathname.split('/hrms')[0] || '/companydashboard';
+  const { data, loading, refresh } = useLeaveApplications({ status: LeaveStatus.Pending });
+
+  const filteredData = useMemo(() => {
+    const list = (data as LeaveApplication[]) || [];
+    const q = searchTerm.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter((row: LeaveApplication) =>
+      (row.employeeName || '').toLowerCase().includes(q) ||
+      (row.leaveNumber || '').toLowerCase().includes(q) ||
+      (row.leaveTypeName || '').toLowerCase().includes(q)
+    );
+  }, [data, searchTerm]);
 
   const approveMutation = useMutation(
     (id: string) => WorkforceService.approveLeaveApplication(id),
@@ -89,7 +104,7 @@ export default function ApprovalQueue() {
           const [isOpen, setIsOpen] = useState(false);
           return (
             <SmartActionMenu isOpen={isOpen} onToggle={() => setIsOpen(!isOpen)}>
-              <button onClick={() => { setIsOpen(false); /* view logic */ }} className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5 flex items-center gap-2">
+              <button onClick={() => { setIsOpen(false); navigate(`${basePath}/hrms/workforce/leave-application/${row.id}?mode=view`); }} className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5 flex items-center gap-2">
                 <Eye size={14} /> View Details
               </button>
               <div className="h-px bg-gray-100 dark:bg-white/10 my-1" />
@@ -128,10 +143,10 @@ export default function ApprovalQueue() {
 
       <div className="flex-1 min-h-0 border border-gray-200 dark:border-white/10 rounded-sm overflow-hidden flex flex-col">
         <div className="flex-1 overflow-auto custom-scrollbar bg-white dark:bg-[#181a1f]">
-          {data.length > 0 ? (
+          {filteredData.length > 0 ? (
             <CustomTable 
               columns={columns} 
-              data={data} 
+              data={filteredData} 
               loading={loading}
             />
           ) : (

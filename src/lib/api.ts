@@ -172,14 +172,38 @@ export const api = {
       }
 
       if (!response.ok) {
+        const details = typeof data === 'object' && data !== null ? data.details : undefined;
+        let message = typeof data === 'string' ? data : (data?.message || data?.error || 'An error occurred');
+        if (details && typeof details === 'object' && Object.keys(details).length > 0 && message === 'Validation failed') {
+          message = Object.values(details).join('. ');
+        }
         throw {
           status: response.status,
-          message: typeof data === 'string' ? data : (data?.message || data?.error || 'An error occurred'),
+          message,
+          correlationId: typeof data === 'object' && data !== null ? data.correlationId : undefined,
+          details,
         };
       }
 
       if (!isGet) {
-        apiCache.invalidatePrefix(`${activeCompanyIdForCache || 'global'}::${endpoint.split('?')[0]}`);
+        const scope = activeCompanyIdForCache || 'global';
+        const cleanPath = endpoint.split('?')[0];
+        apiCache.invalidatePrefix(`${scope}::${cleanPath}`);
+
+        // Also invalidate parent collection & related module caches so list/detail/dashboard views never serve stale data
+        const segments = cleanPath.split('/').filter(Boolean);
+        if (segments.length >= 2) {
+          // e.g. /admin/departments/123 -> invalidate /admin/departments
+          // e.g. /hrms/leave/applications/123/approve -> invalidate /hrms/leave and /hrms/attendance
+          apiCache.invalidatePrefix(`${scope}::/${segments.slice(0, 2).join('/')}`);
+          if (segments.length >= 3) {
+            apiCache.invalidatePrefix(`${scope}::/${segments.slice(0, 3).join('/')}`);
+          }
+          if (segments[0] === 'hrms' && (segments[1] === 'leave' || segments[1] === 'attendance')) {
+            apiCache.invalidatePrefix(`${scope}::/hrms/leave`);
+            apiCache.invalidatePrefix(`${scope}::/hrms/attendance`);
+          }
+        }
       }
 
       if (shouldCache) {

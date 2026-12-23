@@ -10,6 +10,8 @@ import CustomTimePicker from '../../../../components/ui/CustomTimePicker';
 import EmployeeSelector from '../../../../components/hrms/EmployeeSelector';
 import { WorkforceService } from '../services';
 import toast from 'react-hot-toast';
+import { useAuth } from '../../../../contexts/AuthContext';
+import { usePermissions } from '../../../../hooks/usePermissions';
 
 const permissionSchema = z.object({
   employeeId: z.string().min(1, 'Employee is required'),
@@ -17,6 +19,12 @@ const permissionSchema = z.object({
   startTime: z.string().min(1, 'Start Time is required'),
   endTime: z.string().min(1, 'End Time is required'),
   reason: z.string().min(1, 'Reason is required'),
+}).refine((data) => {
+  if (!data.startTime || !data.endTime) return true;
+  return data.endTime > data.startTime;
+}, {
+  message: 'End Time must be after Start Time',
+  path: ['endTime'],
 });
 
 type PermissionValues = z.infer<typeof permissionSchema>;
@@ -25,6 +33,9 @@ export default function PermissionFormPage() {
   const navigate = useNavigate();
   const { id } = useParams();
   const location = useLocation();
+  const { user } = useAuth();
+  const { can } = usePermissions();
+  const canApplyForOthers = can('hrms.attendance.manage') || can('hrms.leave.approve');
   const queryParams = new URLSearchParams(location.search);
   const mode = id === 'new' ? 'create' : (queryParams.get('mode') === 'view' ? 'view' : 'edit');
   const basePath = location.pathname.split('/hrms')[0] || '/companydashboard';
@@ -33,7 +44,7 @@ export default function PermissionFormPage() {
   const form = useForm<PermissionValues>({
     resolver: zodResolver(permissionSchema),
     defaultValues: {
-      employeeId: '',
+      employeeId: user?.employeeId || '',
       date: '',
       startTime: '',
       endTime: '',
@@ -41,7 +52,13 @@ export default function PermissionFormPage() {
     }
   });
 
-  const { register, handleSubmit, reset, control, formState: { errors, isSubmitting } } = form;
+  const { register, handleSubmit, reset, control, setValue, formState: { errors, isSubmitting } } = form;
+
+  useEffect(() => {
+    if (mode === 'create' && user?.employeeId && !canApplyForOthers) {
+      setValue('employeeId', user.employeeId);
+    }
+  }, [mode, user?.employeeId, canApplyForOthers, setValue]);
 
   useEffect(() => {
     if (mode !== 'create' && id) {
@@ -53,11 +70,11 @@ export default function PermissionFormPage() {
     try {
       const data = await WorkforceService.getPermissionById(id!);
       reset({
-        employeeId: data.employeeId,
-        date: data.date,
-        startTime: data.startTime,
-        endTime: data.endTime,
-        reason: data.reason,
+        employeeId: data.employeeId || data.employee?.id || '',
+        date: data.permissionDate || data.date || '',
+        startTime: data.startTime || '',
+        endTime: data.endTime || '',
+        reason: data.reason || '',
       });
     } catch (e) {
       toast.error('Failed to fetch permission details');
@@ -67,16 +84,21 @@ export default function PermissionFormPage() {
 
   const onSubmit = async (data: PermissionValues) => {
     try {
+      const payload = {
+        ...data,
+        employeeId: !canApplyForOthers && user?.employeeId ? user.employeeId : data.employeeId,
+        permissionDate: data.date,
+      };
       if (mode === 'create') {
-        await WorkforceService.createPermission(data as any);
+        await WorkforceService.createPermission(payload as any);
         toast.success('Permission requested successfully');
       } else {
-        await WorkforceService.updatePermission(id!, data);
+        await WorkforceService.updatePermission(id!, payload as any);
         toast.success('Permission updated');
       }
       navigate(`${basePath}/hrms/workforce/attendance/permissions`);
     } catch (err: any) {
-      toast.error('Error saving permission');
+      toast.error(err?.message || 'Error saving permission');
     }
   };
 

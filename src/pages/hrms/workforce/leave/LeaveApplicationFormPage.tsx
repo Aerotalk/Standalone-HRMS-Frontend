@@ -11,6 +11,8 @@ import EmployeeSelector from '../../../../components/hrms/EmployeeSelector';
 import LeaveTypeSelector from '../../../../components/hrms/LeaveTypeSelector';
 import { WorkforceService } from '../services';
 import toast from 'react-hot-toast';
+import { useAuth } from '../../../../contexts/AuthContext';
+import { usePermissions } from '../../../../hooks/usePermissions';
 
 const leaveAppSchema = z.object({
   employeeId: z.string().min(1, 'Employee is required'),
@@ -21,6 +23,18 @@ const leaveAppSchema = z.object({
   toSession: z.enum(['Session 1', 'Session 2']),
   reason: z.string().min(1, 'Reason is required'),
   approverId: z.string().optional(),
+}).refine((data) => {
+  if (!data.fromDate || !data.toDate) return true;
+  return new Date(data.toDate) >= new Date(data.fromDate);
+}, {
+  message: 'To Date cannot be earlier than From Date',
+  path: ['toDate'],
+}).refine((data) => {
+  if (!data.fromDate || !data.toDate || data.fromDate !== data.toDate) return true;
+  return !(data.fromSession === 'Session 2' && data.toSession === 'Session 1');
+}, {
+  message: 'For a single-day leave, To Session cannot be earlier than From Session',
+  path: ['toSession'],
 });
 
 type LeaveAppValues = z.infer<typeof leaveAppSchema>;
@@ -29,6 +43,9 @@ export default function LeaveApplicationFormPage() {
   const navigate = useNavigate();
   const { id } = useParams();
   const location = useLocation();
+  const { user } = useAuth();
+  const { can } = usePermissions();
+  const canApplyForOthers = can('hrms.attendance.manage') || can('hrms.leave.approve');
   const queryParams = new URLSearchParams(location.search);
   const mode = id === 'new' ? 'create' : (queryParams.get('mode') === 'view' ? 'view' : 'edit');
   const basePath = location.pathname.split('/hrms')[0] || '/companydashboard';
@@ -38,12 +55,19 @@ export default function LeaveApplicationFormPage() {
   const form = useForm<LeaveAppValues>({
     resolver: zodResolver(leaveAppSchema),
     defaultValues: {
+      employeeId: user?.employeeId || '',
       fromSession: 'Session 1',
       toSession: 'Session 2',
     }
   });
 
-  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = form;
+  const { register, handleSubmit, reset, setValue, formState: { errors, isSubmitting } } = form;
+
+  useEffect(() => {
+    if (mode === 'create' && user?.employeeId && !canApplyForOthers) {
+      setValue('employeeId', user.employeeId);
+    }
+  }, [mode, user?.employeeId, canApplyForOthers, setValue]);
 
   useEffect(() => {
     if (mode !== 'create' && id) {
@@ -72,16 +96,20 @@ export default function LeaveApplicationFormPage() {
 
   const onSubmit = async (formData: LeaveAppValues) => {
     try {
+      const payload = {
+        ...formData,
+        employeeId: !canApplyForOthers && user?.employeeId ? user.employeeId : formData.employeeId,
+      };
       if (isEditing) {
-        await WorkforceService.updateLeaveApplication(id!, formData);
+        await WorkforceService.updateLeaveApplication(id!, payload);
         toast.success('Leave application updated successfully');
       } else {
-        await WorkforceService.createLeaveApplication(formData as any);
+        await WorkforceService.createLeaveApplication(payload as any);
         toast.success('Leave application submitted successfully');
       }
       navigate(`${basePath}/hrms/workforce/leave`);
     } catch (err: any) {
-      toast.error('Error saving application');
+      toast.error(err?.message || 'Error saving application');
     }
   };
 
@@ -141,20 +169,31 @@ export default function LeaveApplicationFormPage() {
                 <FormLayout>
                   <FormSection>
                     <FormGrid>
-                      <FormField label="Employee" error={errors.employeeId?.message} required>
-                        <Controller
-                          name="employeeId"
-                          control={form.control}
-                          render={({ field }) => (
-                            <EmployeeSelector 
-                              value={field.value} 
-                              onChange={field.onChange} 
-                              disabled={readOnly} 
-                              className={errors.employeeId ? 'border-red-500' : ''} 
-                            />
-                          )}
-                        />
-                      </FormField>
+                      {canApplyForOthers ? (
+                        <FormField label="Employee" error={errors.employeeId?.message} required>
+                          <Controller
+                            name="employeeId"
+                            control={form.control}
+                            render={({ field }) => (
+                              <EmployeeSelector 
+                                value={field.value} 
+                                onChange={field.onChange} 
+                                disabled={readOnly} 
+                                className={errors.employeeId ? 'border-red-500' : ''} 
+                              />
+                            )}
+                          />
+                        </FormField>
+                      ) : (
+                        <FormField label="Applicant">
+                          <input
+                            type="text"
+                            disabled
+                            value={user?.username || user?.email || 'Current Employee'}
+                            className="w-full px-3 py-2 text-sm bg-gray-100 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-sm text-gray-600 dark:text-gray-300 cursor-not-allowed"
+                          />
+                        </FormField>
+                      )}
                       
                       <FormField label="Leave Type" error={errors.leaveTypeId?.message} required>
                         <Controller

@@ -2,15 +2,20 @@ import { useState, useEffect } from 'react';
 import CustomTable from '../../../../components/ui/CustomTable';
 import TableRowActionMenu from '../../../../components/ui/TableRowActionMenu';
 import { Skeleton } from '../../../../components/ui/skeleton';
-import { Plus, Search, Filter } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import type { ExpenseAdvance } from '../../../../types/expense-claims.types';
 import toast from 'react-hot-toast';
 import { api } from '../../../../lib/api';
+import { formatCurrency } from '../../../../lib/currency';
+import { usePermissions } from '../../../../hooks/usePermissions';
 import { useNavigate, useLocation } from 'react-router-dom';
 
 export default function AdvancesMain() {
   const [advances, setAdvances] = useState<ExpenseAdvance[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const { can } = usePermissions();
+  const canApprove = can('hrms.expense_claims.approve') || can('hrms.expense_claims.manage');
   const navigate = useNavigate();
   const location = useLocation();
   const basePath = location.pathname.split('/hrms')[0] || '/companydashboard';
@@ -28,10 +33,10 @@ export default function AdvancesMain() {
         data = apiAdvances.map((a: any) => ({
           id: a.id,
           advanceNo: a.advanceNo || `ADV-${a.id.slice(0, 4)}`,
-          employeeId: a.employee?.firstName ? `${a.employee.firstName} ${a.employee.lastName}` : (a.employeeId || 'EMP-001'),
+          employeeId: a.employeeName || (a.employee?.firstName ? `${a.employee.firstName} ${a.employee.lastName || ''}`.trim() : (a.employeeId || 'Unknown')),
           tripOrProject: a.tripOrProject || '',
           amount: a.amount || 0,
-          currency: a.currency || 'USD',
+          currency: a.currency || 'INR',
           requestedDate: a.requestedDate || a.createdAt,
           requiredDate: a.requiredDate || a.createdAt,
           status: a.status || 'Pending',
@@ -70,6 +75,14 @@ export default function AdvancesMain() {
     }
   };
 
+  const filteredAdvances = advances.filter(a => {
+    const q = searchTerm.trim().toLowerCase();
+    return !q ||
+      (a.advanceNo || '').toLowerCase().includes(q) ||
+      (a.employeeId || '').toLowerCase().includes(q) ||
+      (a.tripOrProject || '').toLowerCase().includes(q);
+  });
+
   const columns = [
     { key: 'advanceNo', label: 'Advance No' },
     { key: 'employeeId', label: 'Employee' },
@@ -77,7 +90,7 @@ export default function AdvancesMain() {
     { 
       key: 'amount', 
       label: 'Amount',
-      render: (val: number, row: any) => `${row.currency} ${(val || 0).toFixed(2)}`
+      render: (val: number, row: any) => formatCurrency(val || 0, row.currency || 'INR')
     },
     { key: 'status', label: 'Status' },
     { key: 'requiredDate', label: 'Required Date', render: (val: string) => val ? new Date(val).toLocaleDateString() : '-' },
@@ -88,8 +101,8 @@ export default function AdvancesMain() {
         <TableRowActionMenu
           actions={[
             { label: 'View / Edit', onClick: () => navigate(`${basePath}/hrms/expense-claims/advance/${row.id}`) },
-            ...(row.status === 'Pending' ? [{ label: 'Approve', onClick: () => handleApprove(row.id) }] : []),
-            ...(row.status === 'Approved' && !row.disbursed ? [{ label: 'Disburse', onClick: () => handleDisburse(row.id) }] : [])
+            ...(canApprove && row.status === 'Pending' ? [{ label: 'Approve', onClick: () => handleApprove(row.id) }] : []),
+            ...(canApprove && row.status === 'Approved' && !row.disbursed ? [{ label: 'Disburse', onClick: () => handleDisburse(row.id) }] : [])
           ]}
         />
       )
@@ -109,16 +122,15 @@ export default function AdvancesMain() {
             <input 
               type="text" 
               placeholder="Search advances..." 
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-9 pr-4 py-2 border border-gray-200 dark:border-white/10 rounded-md bg-transparent text-sm w-64 focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
-          <button className="p-2 border border-gray-200 dark:border-white/10 rounded-md text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5">
-            <Filter size={16} />
-          </button>
         </div>
         <button 
           onClick={() => navigate(`${basePath}/hrms/expense-claims/advance/new`)}
-          className="flex items-center px-4 py-2 bg-primary text-white text-sm font-medium rounded-md hover:bg-[#5d1943] transition-colors"
+          className="flex items-center px-4 py-2 bg-primary text-white text-sm font-medium rounded-md hover:opacity-90 transition-colors"
         >
           <Plus size={16} className="mr-2" />
           Request Advance
@@ -126,7 +138,7 @@ export default function AdvancesMain() {
       </div>
 
       <div className="flex-1 overflow-auto">
-        <CustomTable columns={columns} data={advances} />
+        <CustomTable columns={columns} data={filteredAdvances} />
       </div>
     </div>
   );

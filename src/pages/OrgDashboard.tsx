@@ -1,58 +1,104 @@
 import DashboardLayout from '../components/layout/DashboardLayout';
 import OrgProfileOverview from './OrgProfileOverview';
-import { LayoutGrid } from 'lucide-react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route } from 'react-router-dom';
 import MyAccounts from './MyAccounts';
 import EmployeeDirectory from './EmployeeDirectory';
 import DepartmentDirectory from './DepartmentDirectory';
 import DesignationDirectory from './DesignationDirectory';
 import RolesList from './RolesList';
-import AdminUsersList from './AdminUsersList';
+import CompanyUsersList from './CompanyUsersList';
 import AuditLogsPage from './AuditLogsPage';
 import PermissionGate from '../components/PermissionGate';
-
-function DefaultView() {
-  return (
-    <div className="w-full h-[calc(100vh-8rem)] bg-white dark:bg-[#181a1f] border border-gray-200 dark:border-white/5 rounded-sm shadow-sm flex flex-col items-center justify-center p-8 text-center relative">
-      <div className="w-16 h-16 bg-gray-50 dark:bg-white/5 rounded-full flex items-center justify-center mb-6">
-        <LayoutGrid size={28} className="text-primary dark:text-secondary" />
-      </div>
-      <h2 className="text-xl font-semibold text-gray-900 dark:text-white tracking-tight mb-2">
-        HRMS Organization Dashboard
-      </h2>
-      <p className="text-gray-500 dark:text-gray-400 max-w-md mx-auto text-sm leading-relaxed">
-        Manage companies, employees, departments, designations, roles, and compliance audit logs from the sidebar.
-      </p>
-    </div>
-  );
-}
+import PayrollDashboard from './hrms/payroll/PayrollDashboard';
+import PayrollListing from './hrms/payroll/PayrollListing';
+import PayrollRunWizardPage from './hrms/payroll/PayrollRunWizardPage';
+import PayrollRunDetailsPage from './hrms/payroll/PayrollRunDetailsPage';
+import WorkforceMain from './hrms/workforce/WorkforceMain';
+import ExpenseClaimsMain from './hrms/expense-claims/ExpenseClaimsMain';
+import PerformanceMain from './hrms/performance/PerformanceMain';
+import HomeDashboard from './HomeDashboard';
 
 export default function OrgDashboard() {
   return (
-    <DashboardLayout>
+    <DashboardLayout role="org">
       <Routes>
-        <Route path="/" element={<Navigate to="account" replace />} />
-        <Route path="/account" element={<OrgProfileOverview />} />
-        <Route path="/my-accounts" element={<MyAccounts />} />
-        <Route path="/employees" element={<EmployeeDirectory />} />
-        <Route path="/departments" element={<DepartmentDirectory />} />
-        <Route path="/designations" element={<DesignationDirectory />} />
+        <Route path="/" element={<HomeDashboard basePath="/orgdashboard" />} />
+        <Route path="/account" element={
+          <PermissionGate permission="org.view" showDenied>
+            <OrgProfileOverview />
+          </PermissionGate>
+        } />
+        <Route path="/my-accounts" element={
+          <PermissionGate permission="company.view" showDenied>
+            <MyAccounts />
+          </PermissionGate>
+        } />
+        <Route path="/employees" element={
+          <PermissionGate permission="employee.view" showDenied>
+            <EmployeeDirectory />
+          </PermissionGate>
+        } />
+        <Route path="/departments" element={
+          <PermissionGate permission="department.view" showDenied>
+            <DepartmentDirectory />
+          </PermissionGate>
+        } />
+        <Route path="/designations" element={
+          <PermissionGate permission="designation.view" showDenied>
+            <DesignationDirectory />
+          </PermissionGate>
+        } />
+        <Route path="/hrms/workforce/*" element={
+          <PermissionGate permission="hrms.attendance.view" showDenied>
+            <WorkforceMain />
+          </PermissionGate>
+        } />
+        <Route path="/hrms/payroll" element={
+          <PermissionGate permission="hrms.payroll.view" showDenied>
+            <PayrollDashboard />
+          </PermissionGate>
+        } />
+        <Route path="/hrms/payroll/run" element={
+          <PermissionGate permission="hrms.payroll.run" showDenied>
+            <PayrollRunWizardPage />
+          </PermissionGate>
+        } />
+        <Route path="/hrms/payroll/list" element={
+          <PermissionGate permission="hrms.payroll.view" showDenied>
+            <PayrollListing />
+          </PermissionGate>
+        } />
+        <Route path="/hrms/payroll/runs/:id" element={
+          <PermissionGate permission="hrms.payroll.view" showDenied>
+            <PayrollRunDetailsPage />
+          </PermissionGate>
+        } />
+        <Route path="/hrms/expense-claims/*" element={
+          <PermissionGate permission="hrms.expense_claims.view" showDenied>
+            <ExpenseClaimsMain />
+          </PermissionGate>
+        } />
+        <Route path="/hrms/performance/*" element={
+          <PermissionGate permission="hrms.performance.view" showDenied>
+            <PerformanceMain />
+          </PermissionGate>
+        } />
         <Route path="/roles" element={
-          <PermissionGate permission="role.view">
+          <PermissionGate permission="role.view" showDenied>
             <RolesList />
           </PermissionGate>
         } />
         <Route path="/users" element={
-          <PermissionGate permission="user.view">
-            <AdminUsersList />
+          <PermissionGate permission="user.view" showDenied>
+            <CompanyUsersList />
           </PermissionGate>
         } />
         <Route path="/audit-logs" element={
-          <PermissionGate permission="audit.view">
+          <PermissionGate permission="audit.view" showDenied>
             <AuditLogsPage />
           </PermissionGate>
         } />
-        <Route path="*" element={<DefaultView />} />
+        <Route path="*" element={<HomeDashboard basePath="/orgdashboard" />} />
       </Routes>
     </DashboardLayout>
   );

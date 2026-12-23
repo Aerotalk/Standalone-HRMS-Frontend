@@ -4,8 +4,9 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend
 } from 'recharts';
 import { CheckCircle, Clock, AlertCircle, FileText, ArrowRight } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { api } from '../../../../lib/api';
+import { formatCurrency } from '../../../../lib/currency';
 import { Skeleton } from '../../../../components/ui/skeleton';
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8'];
@@ -13,13 +14,15 @@ const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8'];
 export default function ExpenseClaimsDashboard() {
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
+  const location = useLocation();
+  const basePath = location.pathname.split('/hrms')[0] || '/companydashboard';
 
   const [claims, setClaims] = useState<any[]>([]);
   // advances variable removed because it's not directly rendered, but used in fetch
   const [kpis, setKpis] = useState([
     { title: 'Total Claims', value: '0', icon: FileText, color: 'text-blue-500' },
     { title: 'Pending Approval', value: '0', icon: Clock, color: 'text-orange-500' },
-    { title: 'Approved Amount', value: '$0', icon: CheckCircle, color: 'text-green-500' },
+    { title: 'Approved Amount', value: formatCurrency(0), icon: CheckCircle, color: 'text-green-500' },
     { title: 'Pending Advances', value: '0', icon: AlertCircle, color: 'text-yellow-500' },
   ]);
   const [categoryData, setCategoryData] = useState([
@@ -49,14 +52,14 @@ export default function ExpenseClaimsDashboard() {
       // setAdvances(validAdvances); removed unused set
 
       const totalClaims = validClaims.length;
-      const pendingClaims = validClaims.filter(c => c.status === 'Draft' || c.status === 'Pending').length;
-      const approvedAmount = validClaims.filter(c => c.status === 'Approved').reduce((acc, c) => acc + (c.approvedAmount || c.totalClaimed || 0), 0);
+      const pendingClaims = validClaims.filter(c => ['Draft', 'Pending', 'Submitted'].includes(c.status) || String(c.status || '').includes('Level')).length;
+      const approvedAmount = validClaims.filter(c => c.status === 'Approved' || c.status === 'Paid').reduce((acc, c) => acc + (c.approvedAmount || c.totalClaimed || 0), 0);
       const pendingAdvances = validAdvances.filter(a => a.status === 'Pending').length;
 
       setKpis([
         { title: 'Total Claims', value: totalClaims.toString(), icon: FileText, color: 'text-blue-500' },
         { title: 'Pending Approval', value: pendingClaims.toString(), icon: Clock, color: 'text-orange-500' },
-        { title: 'Approved Amount', value: `$${approvedAmount.toFixed(2)}`, icon: CheckCircle, color: 'text-green-500' },
+        { title: 'Approved Amount', value: formatCurrency(approvedAmount), icon: CheckCircle, color: 'text-green-500' },
         { title: 'Pending Advances', value: pendingAdvances.toString(), icon: AlertCircle, color: 'text-yellow-500' },
       ]);
 
@@ -207,7 +210,7 @@ export default function ExpenseClaimsDashboard() {
                 <XAxis dataKey="name" stroke="#888" fontSize={12} />
                 <YAxis stroke="#888" fontSize={12} />
                 <RechartsTooltip />
-                <Bar dataKey="amount" fill="#792359" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="amount" fill="#2563eb" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -219,7 +222,7 @@ export default function ExpenseClaimsDashboard() {
         <div className="px-5 py-4 border-b border-gray-200 dark:border-white/5 flex justify-between items-center">
           <h3 className="text-base font-semibold text-gray-900 dark:text-white">Recent Claims</h3>
           <button 
-            onClick={() => navigate('/companydashboard/hrms/expense-claims/claims')}
+            onClick={() => navigate(`${basePath}/hrms/expense-claims/claims`)}
             className="text-sm text-primary dark:text-secondary font-medium flex items-center"
           >
             View All <ArrowRight size={16} className="ml-1" />
@@ -239,8 +242,8 @@ export default function ExpenseClaimsDashboard() {
               {claims.slice(0, 5).map((clm, i) => (
                 <tr key={i} className="border-b border-gray-200 dark:border-white/5 last:border-0 hover:bg-gray-50 dark:hover:bg-white/5">
                   <td className="px-5 py-3 font-medium text-gray-900 dark:text-white">{clm.claimNo || `CLM-${clm.id?.slice(0, 4)}`}</td>
-                  <td className="px-5 py-3 text-gray-500 dark:text-gray-400">{clm.employee?.firstName ? `${clm.employee.firstName} ${clm.employee.lastName}` : 'Unknown Employee'}</td>
-                  <td className="px-5 py-3 text-gray-900 dark:text-white">${(clm.totalClaimed || 0).toFixed(2)}</td>
+                  <td className="px-5 py-3 text-gray-500 dark:text-gray-400">{clm.employeeName || (clm.employee?.firstName ? `${clm.employee.firstName} ${clm.employee.lastName || ''}`.trim() : 'Unknown Employee')}</td>
+                  <td className="px-5 py-3 text-gray-900 dark:text-white">{formatCurrency(clm.totalClaimed || 0, clm.currency || 'INR')}</td>
                   <td className="px-5 py-3">
                     <span className="px-2 py-1 bg-yellow-100 text-yellow-800 text-xs rounded-full dark:bg-yellow-900/30 dark:text-yellow-400">{clm.status || 'Pending'}</span>
                   </td>

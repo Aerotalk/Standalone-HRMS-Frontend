@@ -8,6 +8,7 @@ import { formStyles } from '../../../../components/ui/form-styles';
 import { Target, Save, ArrowLeft } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { api } from '../../../../lib/api';
+import { usePermissions } from '../../../../hooks/usePermissions';
 import { Skeleton } from '../../../../components/ui/skeleton';
 import { performanceService } from '../../../../services/performance.service';
 
@@ -15,12 +16,29 @@ export default function GoalFormPage() {
   const navigate = useNavigate();
   const { id } = useParams();
   const location = useLocation();
+  const { can } = usePermissions();
+  const canManage = can('hrms.performance.manage');
   const queryParams = new URLSearchParams(location.search);
   const mode = id === 'new' ? 'create' : (queryParams.get('mode') === 'view' ? 'view' : 'edit');
   const basePath = location.pathname.split('/hrms')[0] || '/companydashboard';
   
-  const [formData, setFormData] = useState<any>({});
+  const [formData, setFormData] = useState<any>({
+    title: '',
+    description: '',
+    employeeId: '',
+    cycleId: '',
+    category: 'Strategic',
+    priority: 'Medium',
+    status: 'On Track',
+    weightage: 20,
+    kpi: '',
+    targetValue: 100,
+    currentValue: 0,
+    unit: '%',
+    dueDate: '',
+  });
   const [loading, setLoading] = useState(mode !== 'create');
+  const [saving, setSaving] = useState(false);
   
   const [employees, setEmployees] = useState<any[]>([]);
   const [cycles, setCycles] = useState<any[]>([]);
@@ -29,24 +47,32 @@ export default function GoalFormPage() {
 
   useEffect(() => {
     fetchOptions();
-  }, []);
+  }, [canManage]);
 
   const fetchOptions = async () => {
     try {
       const [empsData, cyclesData] = await Promise.all([
-        api.get('/admin/employees'),
-        performanceService.getCycles()
+        api.get('/admin/employees').catch(() => []),
+        performanceService.getCycles().catch(() => [])
       ]);
       const emps = Array.isArray(empsData) ? empsData : (empsData?.data || []);
+      const cycList = Array.isArray(cyclesData) ? cyclesData : (cyclesData?.data || []);
       setEmployees(emps);
-      setCycles(cyclesData || []);
+      setCycles(cycList);
       
       if (mode === 'create') {
-        const meRes = await api.get('/admin/employees/me').catch(() => null);
+        let defaultEmployeeId = '';
+        if (!canManage) {
+          const meRes = await api.get('/admin/employees/me').catch(() => null);
+          defaultEmployeeId = meRes?.id || '';
+        }
         setFormData((prev: any) => ({
           ...prev,
-          employeeId: meRes?.id || '',
-          cycleId: (cyclesData && cyclesData.length > 0) ? cyclesData[0].id : ''
+          employeeId: prev.employeeId || defaultEmployeeId,
+          cycleId: prev.cycleId || (cycList.length > 0 ? cycList[0].id : ''),
+          category: prev.category || 'Strategic',
+          priority: prev.priority || 'Medium',
+          status: prev.status || 'On Track',
         }));
       }
     } catch (e) {
@@ -88,25 +114,39 @@ export default function GoalFormPage() {
   };
 
   const handleSave = async () => {
-    if (!formData.title) {
+    if (!formData.title?.trim()) {
       toast.error('Goal title is required');
       return;
     }
+    if (!formData.employeeId) {
+      toast.error('Please select an employee for this goal');
+      return;
+    }
+    if (!formData.cycleId) {
+      toast.error('Please select an appraisal cycle (create one first if none exist)');
+      return;
+    }
+    const weight = Number(formData.weightage);
+    if (Number.isNaN(weight) || weight < 0 || weight > 100) {
+      toast.error('Weightage must be between 0% and 100%');
+      return;
+    }
 
+    setSaving(true);
     try {
       const payload = {
-        title: formData.title,
-        description: formData.description,
-        category: formData.category,
-        weightage: formData.weightage,
-        kpi: formData.kpi,
-        targetValue: formData.targetValue,
-        currentValue: formData.currentValue,
-        unit: formData.unit,
-        dueDate: formData.dueDate,
-        priority: formData.priority,
-        status: formData.status || 'In Progress',
-        employeeId: formData.employeeId, 
+        title: formData.title.trim(),
+        description: formData.description || '',
+        category: formData.category || 'Strategic',
+        weightage: weight,
+        kpi: formData.kpi || '',
+        targetValue: Number(formData.targetValue) || 0,
+        currentValue: Number(formData.currentValue) || 0,
+        unit: formData.unit || '%',
+        dueDate: formData.dueDate || null,
+        priority: formData.priority || 'Medium',
+        status: formData.status || 'On Track',
+        employeeId: formData.employeeId,
         cycleId: formData.cycleId
       };
 
@@ -118,8 +158,10 @@ export default function GoalFormPage() {
         toast.success('Goal updated successfully');
       }
       navigate(`${basePath}/hrms/performance/goals`);
-    } catch (e) {
-      toast.error('Error saving goal');
+    } catch (e: any) {
+      toast.error(e?.message || 'Error saving goal');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -155,10 +197,11 @@ export default function GoalFormPage() {
             </button>
             <button 
               onClick={handleSave}
-              className="flex items-center gap-2 px-5 py-2 bg-primary text-white text-sm font-medium rounded-md hover:bg-primary/90 shadow-sm transition-colors"
+              disabled={saving}
+              className="flex items-center gap-2 px-5 py-2 bg-primary text-white text-sm font-medium rounded-md hover:opacity-90 shadow-sm transition-colors disabled:opacity-50"
             >
               <Save size={16} />
-              Save Goal
+              {saving ? 'Saving...' : 'Save Goal'}
             </button>
           </div>
         )}
@@ -280,9 +323,11 @@ export default function GoalFormPage() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
                 <CustomInput 
-                  label="Weightage (%)" 
+                  label="Weightage (%) — 0 to 100" 
                   type="number"
-                  value={formData.weightage || 0}
+                  min={0}
+                  max={100}
+                  value={formData.weightage ?? 0}
                   onChange={(e: any) => setFormData({...formData, weightage: Number(e.target.value)})}
                   disabled={isReadOnly}
                 />

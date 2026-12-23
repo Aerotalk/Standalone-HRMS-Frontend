@@ -10,9 +10,12 @@ import { Skeleton } from '../../../../components/ui/skeleton';
 import { LeaveStatus } from '../types';
 import type { LeaveApplication } from '../types';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { usePermissions } from '../../../../hooks/usePermissions';
 
 export default function LeaveApplications() {
   const { data, loading, params, setParams, refresh } = useLeaveApplications();
+  const { can } = usePermissions();
+  const canApprove = can('hrms.leave.approve') || can('hrms.attendance.manage');
   const navigate = useNavigate();
   const location = useLocation();
   const basePath = location.pathname.split('/hrms')[0] || '/companydashboard';
@@ -72,16 +75,19 @@ export default function LeaveApplications() {
       key: 'status', 
       label: 'Status', 
       sortable: true,
-      render: (val: LeaveStatus) => (
-        <span className={`px-2 py-0.5 rounded-sm text-[10px] font-medium tracking-wide ${
-          val === LeaveStatus.Approved ? 'bg-green-100 text-green-700 dark:bg-green-500/10 dark:text-green-400' :
-          val === LeaveStatus.Rejected ? 'bg-red-100 text-red-700 dark:bg-red-500/10 dark:text-red-400' :
-          val === LeaveStatus.Cancelled ? 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300' :
-          'bg-yellow-100 text-yellow-700 dark:bg-yellow-500/10 dark:text-yellow-400'
-        }`}>
-          {val}
-        </span>
-      )
+      render: (val: string) => {
+        const norm = (val || '').toLowerCase();
+        return (
+          <span className={`px-2 py-0.5 rounded-sm text-[10px] font-medium tracking-wide ${
+            norm === 'approved' ? 'bg-green-100 text-green-700 dark:bg-green-500/10 dark:text-green-400' :
+            norm === 'rejected' ? 'bg-red-100 text-red-700 dark:bg-red-500/10 dark:text-red-400' :
+            norm === 'cancelled' ? 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300' :
+            'bg-yellow-100 text-yellow-700 dark:bg-yellow-500/10 dark:text-yellow-400'
+          }`}>
+            {val}
+          </span>
+        );
+      }
     },
     {
       key: 'actions',
@@ -89,23 +95,28 @@ export default function LeaveApplications() {
       render: (_: any, row: LeaveApplication) => {
         const ActionCell = () => {
           const [isOpen, setIsOpen] = useState(false);
+          const isPending = (row.status || '').toLowerCase() === 'pending';
           return (
             <SmartActionMenu isOpen={isOpen} onToggle={() => setIsOpen(!isOpen)}>
               <button onClick={() => { setIsOpen(false); navigate(`${basePath}/hrms/workforce/leave-application/${row.id}?mode=view`); }} className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5 flex items-center gap-2">
                 <Eye size={14} /> View Details
               </button>
-              {row.status === LeaveStatus.Pending && (
+              {isPending && (
                 <>
                   <button onClick={() => { setIsOpen(false); navigate(`${basePath}/hrms/workforce/leave-application/${row.id}`); }} className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5 flex items-center gap-2">
                     <Edit2 size={14} /> Edit Request
                   </button>
-                  <div className="h-px bg-gray-100 dark:bg-white/10 my-1" />
-                  <button onClick={() => { setIsOpen(false); approveMutation.mutate(row.id); }} className="w-full text-left px-4 py-2 text-sm text-green-600 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-500/10 flex items-center gap-2">
-                    <CheckCircle size={14} /> Approve
-                  </button>
-                  <button onClick={() => { setIsOpen(false); rejectMutation.mutate(row.id); }} className="w-full text-left px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 flex items-center gap-2">
-                    <XCircle size={14} /> Reject
-                  </button>
+                  {canApprove && (
+                    <>
+                      <div className="h-px bg-gray-100 dark:bg-white/10 my-1" />
+                      <button onClick={() => { setIsOpen(false); approveMutation.mutate(row.id); }} className="w-full text-left px-4 py-2 text-sm text-green-600 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-500/10 flex items-center gap-2">
+                        <CheckCircle size={14} /> Approve
+                      </button>
+                      <button onClick={() => { setIsOpen(false); rejectMutation.mutate(row.id); }} className="w-full text-left px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 flex items-center gap-2">
+                        <XCircle size={14} /> Reject
+                      </button>
+                    </>
+                  )}
                 </>
               )}
             </SmartActionMenu>
@@ -114,7 +125,7 @@ export default function LeaveApplications() {
         return <ActionCell />;
       }
     }
-  ], [approveMutation, rejectMutation, navigate, basePath]);
+  ], [approveMutation, rejectMutation, navigate, basePath, canApprove]);
 
   return (
     <div className="flex flex-col h-full bg-white dark:bg-[#181a1f] p-4 lg:p-6">

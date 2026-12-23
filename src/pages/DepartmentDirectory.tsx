@@ -2,7 +2,9 @@ import CustomSelect from '@/components/ui/CustomSelect';
 import { useState, useEffect } from 'react';
 import { api } from '../lib/api';
 import { Search, Plus, Trash2, Edit2, Loader2, Building2 } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { useAuth } from '../contexts/AuthContext';
+import PermissionGate from '../components/PermissionGate';
 
 interface Department {
  id: string;
@@ -52,20 +54,26 @@ export default function DepartmentDirectory() {
  if (!isCompanyScopedUser) {
  api.get('/org/companies')
  .then((res: Company[]) => {
- setCompanies(res);
- if (res.length > 0 && !selectedCompanyId) {
- setSelectedCompanyId(res[0].id);
+ const list = Array.isArray(res) ? res : [];
+ setCompanies(list);
+ if (list.length > 0 && !selectedCompanyId) {
+ setSelectedCompanyId(list[0].id);
+ } else if (list.length === 0) {
+ setLoading(false);
  }
  })
- .catch(console.error);
+ .catch((err) => {
+ console.error(err);
+ setLoading(false);
+ });
  }
  }, [isCompanyScopedUser]);
 
  useEffect(() => {
- if (selectedCompanyId) {
+ if (selectedCompanyId || isCompanyScopedUser) {
  fetchDepartments();
  }
- }, [selectedCompanyId]);
+ }, [selectedCompanyId, isCompanyScopedUser]);
 
  const fetchDepartments = async () => {
  try {
@@ -74,8 +82,8 @@ export default function DepartmentDirectory() {
  const url = selectedCompanyId
  ? `/admin/departments?companyId=${selectedCompanyId}`
  : '/admin/departments';
- const response = await api.get(url);
- setDepartments(response);
+ const response = await api.get(url, { skipCache: true });
+ setDepartments(Array.isArray(response) ? response : []);
  } catch (err: any) {
  setError(err.message || 'Failed to load departments');
  } finally {
@@ -88,18 +96,19 @@ export default function DepartmentDirectory() {
  try {
  setSubmitting(true);
  await api.post(`/admin/departments`, {
- departmentCode: newDeptCode,
- departmentName: newDeptName,
+ departmentCode: newDeptCode.trim(),
+ departmentName: newDeptName.trim(),
  description: newDeptDesc,
  companyId: selectedCompanyId || undefined,
  });
+ toast.success('Department created successfully');
  setIsAddModalOpen(false);
  setNewDeptCode('');
  setNewDeptName('');
  setNewDeptDesc('');
  fetchDepartments();
  } catch (err: any) {
- alert(err.message || 'Failed to add department');
+ toast.error(err?.message || 'Failed to add department');
  } finally {
  setSubmitting(false);
  }
@@ -119,15 +128,16 @@ export default function DepartmentDirectory() {
  try {
  setSubmitting(true);
  await api.put(`/admin/departments/${editingDeptId}`, {
- departmentCode: editDeptCode,
- departmentName: editDeptName,
+ departmentCode: editDeptCode.trim(),
+ departmentName: editDeptName.trim(),
  description: editDeptDesc,
  });
+ toast.success('Department updated successfully');
  setIsEditModalOpen(false);
  setEditingDeptId(null);
  fetchDepartments();
  } catch (err: any) {
- alert(err.message || 'Failed to update department');
+ toast.error(err?.message || 'Failed to update department');
  } finally {
  setSubmitting(false);
  }
@@ -137,9 +147,10 @@ export default function DepartmentDirectory() {
  if (!window.confirm('Are you sure you want to delete this department?')) return;
  try {
  await api.delete(`/admin/departments/${id}`);
+ toast.success('Department deleted successfully');
  fetchDepartments();
  } catch (err: any) {
- alert(err.message || 'Failed to delete department');
+ toast.error(err?.message || 'Failed to delete department');
  }
  };
 
@@ -157,13 +168,15 @@ export default function DepartmentDirectory() {
  <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Manage organization departments and structural units.</p>
  </div>
 
+ <PermissionGate permission="department.create">
  <button
  onClick={() => setIsAddModalOpen(true)}
- className="flex items-center gap-2 bg-primary hover:bg-[#5d1944] text-white px-4 py-2.5 rounded-md font-medium text-sm transition-colors shadow-sm hover:shadow-md"
+ className="flex items-center gap-2 bg-primary hover:opacity-90 text-white px-4 py-2.5 rounded-md font-medium text-sm transition-colors shadow-sm hover:shadow-md"
  >
  <Plus size={16} />
  Add Department
  </button>
+ </PermissionGate>
  </div>
 
  <div className="bg-white dark:bg-[#181a1f] p-4 rounded-lg border border-gray-200 dark:border-gray-800 shadow-sm flex flex-col sm:flex-row justify-between items-center gap-4">
@@ -235,18 +248,22 @@ export default function DepartmentDirectory() {
  </p>
  
  <div className="mt-4 pt-4 border-t border-gray-100 dark:border-gray-800 flex items-center justify-end gap-2 ">
+ <PermissionGate permission="department.edit">
  <button
  onClick={() => handleEditClick(dept)}
  className="px-2.5 py-1.5 flex items-center gap-1.5 text-xs font-medium text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-md transition-colors"
  >
  <Edit2 size={14} /> Edit
  </button>
+ </PermissionGate>
+ <PermissionGate permission="department.delete">
  <button
  onClick={() => handleDelete(dept.id)}
  className="px-2.5 py-1.5 flex items-center gap-1.5 text-xs font-medium text-gray-600 dark:text-gray-300 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-md transition-colors"
  >
  <Trash2 size={14} /> Delete
  </button>
+ </PermissionGate>
  </div>
  </div>
  ))}
@@ -312,7 +329,7 @@ export default function DepartmentDirectory() {
  <button
  type="submit"
  disabled={submitting}
- className="px-4 py-2 text-sm font-medium text-white bg-primary rounded-md hover:bg-[#5d1944] transition-colors disabled:opacity-70 flex items-center gap-2"
+ className="px-4 py-2 text-sm font-medium text-white bg-primary rounded-md hover:opacity-90 transition-colors disabled:opacity-70 flex items-center gap-2"
  >
  {submitting && <Loader2 size={14} className="animate-spin" />}
  Save Department
@@ -379,7 +396,7 @@ export default function DepartmentDirectory() {
  <button
  type="submit"
  disabled={submitting}
- className="px-4 py-2 text-sm font-medium text-white bg-primary rounded-md hover:bg-[#5d1944] transition-colors disabled:opacity-70 flex items-center gap-2"
+ className="px-4 py-2 text-sm font-medium text-white bg-primary rounded-md hover:opacity-90 transition-colors disabled:opacity-70 flex items-center gap-2"
  >
  {submitting && <Loader2 size={14} className="animate-spin" />}
  Update Department

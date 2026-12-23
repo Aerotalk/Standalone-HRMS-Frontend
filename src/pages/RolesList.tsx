@@ -1,5 +1,5 @@
-import { formStyles } from '@/components/ui/form-styles';
 import { useState, useEffect } from 'react';
+import toast from 'react-hot-toast';
 import { rolesService, type Role } from '../services/roles.service';
 import PermissionGate from '../components/PermissionGate';
 import { Shield, Plus, Edit2, Users, Trash2, Key } from 'lucide-react';
@@ -38,10 +38,11 @@ export default function RolesList() {
     if (confirm('Are you sure you want to delete this role?')) {
       try {
         await rolesService.deleteRole(id);
+        toast.success('Role deleted successfully');
         fetchRoles();
       } catch (err: any) {
         console.error('Failed to delete role', err);
-        alert(err.message || err.response?.data?.error || err.response?.data?.message || 'Failed to delete role');
+        toast.error(err?.message || err?.response?.data?.error || err?.response?.data?.message || 'Failed to delete role');
       }
     }
   };
@@ -67,7 +68,7 @@ export default function RolesList() {
       </div>
 
       {/* Roles List */}
-      <div className={formStyles.field()}>
+      <div className="bg-white dark:bg-[#181a1f] rounded-xl shadow-sm border border-gray-200 dark:border-white/10 overflow-hidden">
         <div className="px-6 py-4 border-b border-gray-200 dark:border-white/5 bg-gray-50/50 dark:bg-white/[0.02] flex items-center justify-between">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
             <Shield size={18} className="text-primary dark:text-secondary" />
@@ -78,11 +79,11 @@ export default function RolesList() {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className={formStyles.field()}>
-                <th className="px-6 py-3 font-medium">Role Name</th>
-                <th className="px-6 py-3 font-medium">Description</th>
-                <th className="px-6 py-3 font-medium">Type</th>
-                <th className="px-6 py-3 font-medium text-right">Actions</th>
+              <tr className="bg-gray-50/50 dark:bg-white/[0.02] border-b border-gray-200 dark:border-white/5 text-xs uppercase tracking-wider text-gray-500">
+                <th className="px-6 py-3 font-semibold">Role Name</th>
+                <th className="px-6 py-3 font-semibold">Description</th>
+                <th className="px-6 py-3 font-semibold">Type</th>
+                <th className="px-6 py-3 font-semibold text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-white/5">
@@ -193,6 +194,7 @@ export default function RolesList() {
           onClose={() => setIsCreateModalOpen(false)}
           onSuccess={() => {
             setIsCreateModalOpen(false);
+            toast.success('Role created successfully');
             fetchRoles();
           }}
         />

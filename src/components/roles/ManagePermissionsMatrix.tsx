@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { type Role } from '../../services/roles.service';
 import { permissionsService, type PermissionMatrix } from '../../services/permissions.service';
-import { X, Save, CheckCircle2, Shield } from 'lucide-react';
+import { X, Save, CheckCircle2, Shield, AlertCircle } from 'lucide-react';
+import toast from 'react-hot-toast';
 
 interface Props {
   role: Role;
@@ -12,6 +13,7 @@ export default function ManagePermissionsMatrix({ role, onClose }: Props) {
   const [matrix, setMatrix] = useState<PermissionMatrix>({});
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
 
@@ -19,17 +21,16 @@ export default function ManagePermissionsMatrix({ role, onClose }: Props) {
     const fetchData = async () => {
       try {
         setIsLoading(true);
-        // Fetch full matrix
-        const matrixData = await permissionsService.getPermissionMatrix();
-        setMatrix(matrixData);
-
-        // Fetch currently assigned permissions for role.
-        const assignedIds = await permissionsService.getRolePermissionIds(role.id);
-        console.log('assignedIds:', assignedIds);
-        setSelectedIds(new Set(assignedIds));
-
-      } catch (error) {
+        setLoadError(null);
+        const [matrixData, assignedIds] = await Promise.all([
+          permissionsService.getPermissionMatrix(),
+          permissionsService.getRolePermissionIds(role.id),
+        ]);
+        setMatrix(matrixData || {});
+        setSelectedIds(new Set(Array.isArray(assignedIds) ? assignedIds : []));
+      } catch (error: any) {
         console.error('Failed to load permissions matrix', error);
+        setLoadError(error?.message || 'Failed to load permissions for this role.');
       } finally {
         setIsLoading(false);
       }
@@ -51,13 +52,15 @@ export default function ManagePermissionsMatrix({ role, onClose }: Props) {
     try {
       setIsSaving(true);
       await permissionsService.updateRolePermissions(role.id, Array.from(selectedIds));
+      toast.success(`Permissions updated for ${role.roleName}`);
       setSuccessMsg('Permissions updated successfully!');
       setTimeout(() => {
         setSuccessMsg('');
         onClose();
-      }, 1500);
-    } catch (error) {
+      }, 900);
+    } catch (error: any) {
       console.error('Failed to save permissions', error);
+      toast.error(error?.message || 'Failed to save permissions');
     } finally {
       setIsSaving(false);
     }
@@ -94,6 +97,10 @@ export default function ManagePermissionsMatrix({ role, onClose }: Props) {
             <div className="flex items-center justify-center h-32">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
             </div>
+          ) : loadError ? (
+            <div className="flex items-center gap-2 bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400 px-4 py-3 rounded-md text-sm border border-red-200 dark:border-red-500/20">
+              <AlertCircle size={16} /> {loadError}
+            </div>
           ) : (
             <div className="space-y-8">
               {Object.entries(matrix).map(([moduleName, permissions]) => (
@@ -103,13 +110,13 @@ export default function ManagePermissionsMatrix({ role, onClose }: Props) {
                   </h3>
                   <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                     {permissions.map((perm) => (
-                      <label key={perm.id} className="flex items-start gap-3 cursor-pointer group">
+                      <label key={perm.id} className="flex items-start gap-2.5 cursor-pointer group">
                         <div className="flex items-center mt-0.5">
                           <input
                             type="checkbox"
                             checked={selectedIds.has(perm.id)}
                             onChange={() => handleToggle(perm.id)}
-                            className="w-4 h-4 text-[#792359] bg-white border-gray-300 rounded focus:ring-[#792359] dark:focus:ring-[#792359] dark:ring-offset-gray-800 focus:ring-2 dark:bg-[#181a1f] dark:border-gray-600 cursor-pointer"
+                            className="peer sr-only"
                           />
                           <div className="w-4 h-4 border-2 border-gray-300 dark:border-gray-600 rounded-sm peer-checked:bg-primary peer-checked:border-primary transition-all flex items-center justify-center">
                             <CheckCircle2 size={12} className="text-white opacity-0 peer-checked:opacity-100 transition-opacity" />
@@ -117,7 +124,7 @@ export default function ManagePermissionsMatrix({ role, onClose }: Props) {
                         </div>
                         <div className="flex flex-col">
                           <span className="text-sm font-medium text-gray-700 dark:text-gray-300 group-hover:text-primary dark:group-hover:text-secondary transition-colors">{perm.permissionName}</span>
-                          <span className="text-[10px] text-gray-400 max-w-[120px] truncate" title={perm.description}>{perm.description}</span>
+                          <span className="text-[10px] text-gray-400 max-w-[140px] truncate" title={perm.description}>{perm.description}</span>
                         </div>
                       </label>
                     ))}
@@ -135,7 +142,7 @@ export default function ManagePermissionsMatrix({ role, onClose }: Props) {
           </button>
           <button 
             onClick={handleSave} 
-            disabled={isSaving || isLoading}
+            disabled={isSaving || isLoading || !!loadError}
             className="flex items-center gap-2 bg-primary hover:bg-primary-dark text-white px-6 py-2 text-sm font-medium rounded-sm transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Save size={16} />

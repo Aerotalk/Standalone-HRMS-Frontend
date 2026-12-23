@@ -2,8 +2,10 @@ import { useState, useRef, useEffect } from 'react';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import { Camera, Save, Key, User, Mail, Globe, Bell, Loader2, CheckCircle2, Eye, EyeOff } from 'lucide-react';
 import CustomSelect from '../components/ui/CustomSelect';
+import toast from 'react-hot-toast';
 import { api } from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
+import MfaSettingsCard from '../components/MfaSettingsCard';
 
 export default function Profile() {
   const { user, refetchUser } = useAuth();
@@ -50,11 +52,11 @@ export default function Profile() {
   const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!passwords.current || !passwords.new || !passwords.confirm) {
-      alert('Please fill all password fields');
+      toast.error('Please fill all password fields');
       return;
     }
     if (passwords.new !== passwords.confirm) {
-      alert('Passwords do not match');
+      toast.error('Passwords do not match');
       return;
     }
 
@@ -67,12 +69,13 @@ export default function Profile() {
           newPassword: passwords.new,
         }
       });
-      alert('Password updated successfully');
+      toast.success('Password updated successfully! Please sign in again.');
       setPasswords({ current: '', new: '', confirm: '' });
+      setTimeout(() => { window.location.href = '/login'; }, 1200);
     } catch (err: any) {
       console.error('Failed to update password', err);
-      const errorMessage = err?.response?.data?.error || err?.response?.data?.message || 'Failed to update password. Please check your current password and try again.';
-      alert(errorMessage);
+      const errorMessage = err?.message || err?.response?.data?.error || err?.response?.data?.message || 'Failed to update password.';
+      toast.error(errorMessage);
     } finally {
       setIsUpdatingPassword(false);
     }
@@ -120,9 +123,9 @@ export default function Profile() {
       await refetchUser();
       setShowToast(true);
       setTimeout(() => setShowToast(false), 3000);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to save profile', err);
-      alert('Failed to save profile. Please try again.');
+      toast.error(err?.message || 'Failed to save profile. Please try again.');
     } finally {
       setIsSaving(false);
     }
@@ -371,6 +374,7 @@ export default function Profile() {
             </div>
 
             {/* Notification Preferences */}
+            <MfaSettingsCard />
             <div className="bg-white dark:bg-[#181a1f] border border-gray-200 dark:border-white/5 rounded-sm shadow-sm overflow-hidden">
               <div className="px-6 py-4 border-b border-gray-200 dark:border-white/5 bg-gray-50/50 dark:bg-white/[0.02]">
                 <h2 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">

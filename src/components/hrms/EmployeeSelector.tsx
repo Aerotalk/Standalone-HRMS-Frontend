@@ -30,11 +30,11 @@ export default function EmployeeSelector({ value, onChange, disabled, className,
     fetchEmployees();
   }, []);
 
-  const employeeOptions = employees.map(emp => ({
+  const employeeOptions = employees.map((emp: any) => ({
     label: `${emp.firstName || ''} ${emp.lastName || ''}`.trim() || 'Unknown Employee',
     value: emp.id || emp.employeeId || `unknown-${Math.random()}`,
-    subtitle: emp.designationId || 'Employee', // Ideally resolve designation name, but ID/placeholder for now
-    subLabel: emp.employeeId || (emp.id && typeof emp.id === 'string' ? emp.id.substring(0, 8) : '')
+    subtitle: emp.designation?.designationName || emp.department?.departmentName || 'Employee',
+    subLabel: emp.employeeCode || emp.employeeId || (emp.id && typeof emp.id === 'string' ? emp.id.substring(0, 8) : '')
   }));
 
   const options: SelectOption[] = allowAll 

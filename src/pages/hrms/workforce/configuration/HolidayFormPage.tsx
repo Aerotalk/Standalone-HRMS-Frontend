@@ -44,7 +44,7 @@ export default function HolidayFormPage() {
     try {
       const data = await WorkforceService.getHolidayListById(id!);
       reset({
-        name: data.name,
+        name: data.holidayList || data.name || '',
         year: data.year,
       });
     } catch (e) {
@@ -55,16 +55,21 @@ export default function HolidayFormPage() {
 
   const onSubmit = async (data: HolidayValues) => {
     try {
+      const payload = {
+        holidayList: data.name.trim(),
+        name: data.name.trim(),
+        year: data.year,
+      };
       if (mode === 'create') {
-        await WorkforceService.createHolidayList(data);
+        await WorkforceService.createHolidayList(payload);
         toast.success('Holiday List created');
       } else {
-        await WorkforceService.updateHolidayList(id!, data);
+        await WorkforceService.updateHolidayList(id!, payload);
         toast.success('Holiday List updated');
       }
       navigate(`${basePath}/hrms/workforce/configuration`);
     } catch (err: any) {
-      toast.error('Error saving holiday list');
+      toast.error(err?.message || 'Error saving holiday list');
     }
   };
 

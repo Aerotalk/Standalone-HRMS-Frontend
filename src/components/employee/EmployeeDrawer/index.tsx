@@ -91,8 +91,13 @@ export default function EmployeeDrawer({ isOpen, onClose, onSave, mode, initialD
     const firstKey = Object.keys(errors)[0];
     const firstError = errors[firstKey] as any;
     const msg = firstError?.message;
+    // Jump back to Basic Info if error is on a basic field while user is on another tab
+    const basicFields = ['firstName', 'lastName', 'workEmail', 'phone', 'dateOfBirth', 'dateOfJoining', 'noticePeriodDays'];
+    if (basicFields.includes(firstKey) && currentStep !== 0) {
+      setCurrentStep(0);
+    }
     import('react-hot-toast').then(({ default: toast }) => {
-      toast.error(`${firstKey}: ${msg || 'Please fix the validation errors.'}`);
+      toast.error(msg || `Please fix validation error in ${firstKey}`);
     });
   };
 
@@ -170,6 +175,7 @@ export default function EmployeeDrawer({ isOpen, onClose, onSave, mode, initialD
         <FormProvider {...form}>
           <form
             id="employee-drawer-form"
+            noValidate
             onSubmit={form.handleSubmit(onSubmit as any, onError)}
             className="pb-8"
           >

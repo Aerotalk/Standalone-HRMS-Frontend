@@ -9,6 +9,7 @@ import type { AppraisalCycle } from '../types';
 import { Save, ArrowLeft, Calendar } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { performanceService } from '../../../../services/performance.service';
+import { api } from '../../../../lib/api';
 import { Skeleton } from '../../../../components/ui/skeleton';
 
 export default function CycleFormPage() {
@@ -23,11 +24,24 @@ export default function CycleFormPage() {
     status: 'Draft',
     type: 'Annual'
   });
+  const [departments, setDepartments] = useState<{ value: string; label: string }[]>([
+    { value: 'All', label: 'All Departments' }
+  ]);
   const [loading, setLoading] = useState(mode !== 'create');
+  const [saving, setSaving] = useState(false);
   
   const isViewMode = mode === 'view';
 
   useEffect(() => {
+    api.get('/admin/departments').then((res: any) => {
+      const list = Array.isArray(res) ? res : (res?.data || []);
+      const opts = list.map((d: any) => ({
+        value: d.departmentName || d.name || d.id,
+        label: d.departmentName || d.name || 'Department',
+      }));
+      setDepartments([{ value: 'All', label: 'All Departments' }, ...opts]);
+    }).catch(() => {});
+
     if (mode !== 'create' && id) {
       fetchCycle();
     }
@@ -46,11 +60,20 @@ export default function CycleFormPage() {
   };
 
   const handleSave = async () => {
-    if (!formData.name) {
+    if (!formData.name?.trim()) {
       toast.error('Cycle name is required');
       return;
     }
+    if (!formData.startDate || !formData.endDate) {
+      toast.error('Start Date and End Date are required');
+      return;
+    }
+    if (formData.endDate < formData.startDate) {
+      toast.error('End Date cannot be earlier than Start Date');
+      return;
+    }
 
+    setSaving(true);
     try {
       if (mode === 'create') {
         await performanceService.createCycle(formData);
@@ -60,8 +83,10 @@ export default function CycleFormPage() {
         toast.success('Appraisal cycle updated successfully');
       }
       navigate(`${basePath}/hrms/performance/cycles`);
-    } catch (e) {
-      toast.error('Error saving cycle');
+    } catch (e: any) {
+      toast.error(e?.message || 'Error saving cycle');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -97,10 +122,11 @@ export default function CycleFormPage() {
             </button>
             <button 
               onClick={handleSave}
-              className="flex items-center gap-2 px-5 py-2 bg-primary text-white text-sm font-medium rounded-md hover:bg-primary/90 shadow-sm transition-colors"
+              disabled={saving}
+              className="flex items-center gap-2 px-5 py-2 bg-primary text-white text-sm font-medium rounded-md hover:opacity-90 shadow-sm transition-colors disabled:opacity-50"
             >
               <Save size={16} />
-              {mode === 'create' ? 'Create Cycle' : 'Save Changes'}
+              {saving ? 'Saving...' : (mode === 'create' ? 'Create Cycle' : 'Save Changes')}
             </button>
           </div>
         )}
@@ -165,7 +191,7 @@ export default function CycleFormPage() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
                 <div>
-                  <label className={formStyles.label}>Start Date</label>
+                  <label className={formStyles.label}>Start Date *</label>
                   <CustomDatePicker
                     value={formData.startDate}
                     onChange={(date: string) => setFormData({ ...formData, startDate: date })}
@@ -173,7 +199,7 @@ export default function CycleFormPage() {
                   />
                 </div>
                 <div>
-                  <label className={formStyles.label}>End Date</label>
+                  <label className={formStyles.label}>End Date *</label>
                   <CustomDatePicker
                     value={formData.endDate}
                     onChange={(date: string) => setFormData({ ...formData, endDate: date })}
@@ -231,11 +257,7 @@ export default function CycleFormPage() {
                 <div>
                   <label className={formStyles.label}>Target Departments</label>
                   <CustomSelect
-                    options={[
-                      { value: 'All', label: 'All Departments' },
-                      { value: 'Engineering', label: 'Engineering' },
-                      { value: 'Sales', label: 'Sales' }
-                    ]}
+                    options={departments}
                     value={(formData as any).targetDepartments?.[0] || 'All'}
                     onChange={(val) => setFormData({ ...formData, targetDepartments: [val] } as any)}
                     disabled={isViewMode}

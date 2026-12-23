@@ -126,7 +126,7 @@ export default function PayrollListing() {
       if (activeTab === 'salary_inputs' && data.salaryInputs) {
         const payload = {
           ...data.salaryInputs,
-          employee: { id: data.salaryInputs.employee },
+          employee: { id: employeeData?.id || data.salaryInputs.employee },
           amount: parseCurrency(data.salaryInputs.amount)
         };
         await api.post('/hrms/payroll/salary-inputs', payload);
@@ -135,7 +135,7 @@ export default function PayrollListing() {
         if (data.salaryHold?.holdAmount) {
           await api.post('/hrms/payroll/salary-holds', {
             ...data.salaryHold,
-            employee: { id: data.salaryHold.employee },
+            employee: { id: employeeData?.id || data.salaryHold.employee },
             holdAmount: parseCurrency(data.salaryHold.holdAmount)
           });
           toast.success('Salary hold saved successfully.');
@@ -143,14 +143,14 @@ export default function PayrollListing() {
         if (data.stopSalary?.stopFromDate) {
           await api.post('/hrms/payroll/salary-stops', {
             ...data.stopSalary,
-            employee: { id: data.stopSalary.employee }
+            employee: { id: employeeData?.id || data.stopSalary.employee }
           });
           toast.success('Stop salary saved successfully.');
         }
         if (data.finalSettlement?.settlementDate) {
           await api.post('/hrms/payroll/final-settlements', {
             ...data.finalSettlement,
-            employee: { id: data.finalSettlement.employee },
+            employee: { id: employeeData?.id || data.finalSettlement.employee },
             items: data.finalSettlement.items?.map(i => ({ ...i, amount: parseCurrency(i.amount) })) || []
           });
           toast.success('Final settlement saved successfully.');
@@ -276,7 +276,7 @@ export default function PayrollListing() {
                 >
                   <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shrink-0 transition-colors ${selectedEmpId === emp.id
                       ? 'bg-primary text-white shadow-md ring-2 ring-primary/20'
-                      : 'bg-[#f0e4ec] dark:bg-primary/20 text-primary dark:text-secondary group-hover:bg-primary/20'
+                      : 'bg-primary/10 dark:bg-primary/20 text-primary dark:text-secondary group-hover:bg-primary/20'
                     }`}>
                     {emp.name.substring(0, 2).toUpperCase()}
                   </div>
@@ -312,7 +312,7 @@ export default function PayrollListing() {
 
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
                   <div className="flex items-center gap-5">
-                    <div className="w-16 h-16 rounded-full bg-gradient-to-br from-primary to-[#8b2566] text-white flex items-center justify-center font-bold text-2xl shrink-0 shadow-lg ring-4 ring-white dark:ring-[#181a1f]">
+                    <div className="w-16 h-16 rounded-full bg-gradient-to-br from-primary to-blue-700 text-white flex items-center justify-center font-bold text-2xl shrink-0 shadow-lg ring-4 ring-white dark:ring-[#181a1f]">
                       {employeeData.name.substring(0, 2).toUpperCase()}
                     </div>
                     <div>
@@ -440,7 +440,7 @@ export default function PayrollListing() {
                           <button
                             type="submit"
                             disabled={isSubmitting}
-                            className="px-6 py-2.5 bg-primary text-white rounded-lg hover:bg-[#5d1944] transition-all font-medium text-sm shadow-md hover:shadow-lg flex items-center gap-2 disabled:opacity-50 active:scale-95"
+                            className="px-6 py-2.5 bg-primary text-white rounded-lg hover:opacity-90 transition-all font-medium text-sm shadow-md hover:shadow-lg flex items-center gap-2 disabled:opacity-50 active:scale-95"
                           >
                             {isSubmitting ? (
                               <>

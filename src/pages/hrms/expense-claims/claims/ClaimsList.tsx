@@ -3,14 +3,17 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import CustomTable from '../../../../components/ui/CustomTable';
 import TableRowActionMenu from '../../../../components/ui/TableRowActionMenu';
 import { Skeleton } from '../../../../components/ui/skeleton';
-import { Plus, Search, Filter } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import type { ExpenseClaim } from '../../../../types/expense-claims.types';
 import toast from 'react-hot-toast';
 import { api } from '../../../../lib/api';
+import { formatCurrency } from '../../../../lib/currency';
 
 export default function ClaimsList() {
   const [claims, setClaims] = useState<ExpenseClaim[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All');
   const navigate = useNavigate();
   const location = useLocation();
   const basePath = location.pathname.split('/hrms')[0] || '/companydashboard';
@@ -37,15 +40,15 @@ export default function ClaimsList() {
           approvedAmount: c.approvedAmount || 0,
           status: c.status || 'Draft',
           submittedOn: c.submittedOn || c.createdAt,
-          currency: c.currency || 'USD',
+          currency: c.currency || 'INR',
           createdAt: c.createdAt,
           updatedAt: c.updatedAt
         }));
       }
 
       setClaims(claimsData);
-    } catch (e) {
-      toast.error('Failed to load claims');
+    } catch (e: any) {
+      toast.error(e?.message || 'Failed to load claims');
       setClaims([]);
     }
     setLoading(false);
@@ -56,8 +59,8 @@ export default function ClaimsList() {
       await api.delete(`/hrms/expense-claims/claims/${id}`);
       toast.success('Claim deleted');
       fetchData();
-    } catch (e) {
-      toast.error('Failed to delete claim');
+    } catch (e: any) {
+      toast.error(e?.message || 'Failed to delete claim');
     }
   };
 
@@ -66,10 +69,20 @@ export default function ClaimsList() {
       await api.post(`/hrms/expense-claims/claims/${id}/submit`);
       toast.success('Claim submitted for approval');
       fetchData();
-    } catch (e) {
-      toast.error('Failed to submit claim');
+    } catch (e: any) {
+      toast.error(e?.message || 'Failed to submit claim');
     }
   };
+
+  const filteredClaims = claims.filter(c => {
+    const q = searchTerm.trim().toLowerCase();
+    const matchesSearch = !q ||
+      (c.claimNo || '').toLowerCase().includes(q) ||
+      (c.title || '').toLowerCase().includes(q) ||
+      (c.employeeId || '').toLowerCase().includes(q);
+    const matchesStatus = statusFilter === 'All' || (c.status || '').toLowerCase() === statusFilter.toLowerCase();
+    return matchesSearch && matchesStatus;
+  });
 
   const columns = [
     { key: 'claimNo', label: 'Claim No' },
@@ -78,7 +91,7 @@ export default function ClaimsList() {
     { 
       key: 'totalClaimed', 
       label: 'Total Claimed',
-      render: (val: number, row: any) => `${row.currency} ${(val || 0).toFixed(2)}`
+      render: (val: number, row: any) => formatCurrency(val || 0, row.currency || 'INR')
     },
     { key: 'status', label: 'Status' },
     { key: 'submittedOn', label: 'Submitted On', render: (val: string) => val ? new Date(val).toLocaleDateString() : '-' },
@@ -134,16 +147,28 @@ export default function ClaimsList() {
             <input 
               type="text" 
               placeholder="Search claims..." 
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-9 pr-4 py-2 border border-gray-200 dark:border-white/10 rounded-md bg-transparent text-sm w-64 focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
-          <button className="p-2 border border-gray-200 dark:border-white/10 rounded-md text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5">
-            <Filter size={16} />
-          </button>
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            aria-label="Filter claims by status"
+            className="px-3 py-2 border border-gray-200 dark:border-white/10 rounded-md bg-white dark:bg-[#1f2229] text-gray-700 dark:text-gray-200 text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+          >
+            <option value="All">All Statuses</option>
+            <option value="Draft">Draft</option>
+            <option value="Submitted">Submitted</option>
+            <option value="Approved">Approved</option>
+            <option value="Rejected">Rejected</option>
+            <option value="Sent Back">Sent Back</option>
+          </select>
         </div>
         <button 
           onClick={() => navigate(`${basePath}/hrms/expense-claims/claim/new`)}
-          className="flex items-center px-4 py-2 bg-primary text-white text-sm font-medium rounded-md hover:bg-[#5d1943] transition-colors"
+          className="flex items-center px-4 py-2 bg-primary text-white text-sm font-medium rounded-md hover:opacity-90 transition-colors"
         >
           <Plus size={16} className="mr-2" />
           New Claim Envelope
@@ -151,7 +176,7 @@ export default function ClaimsList() {
       </div>
 
       <div className="flex-1 overflow-auto">
-        <CustomTable columns={columns} data={claims} />
+        <CustomTable columns={columns} data={filteredClaims} />
       </div>
     </div>
   );

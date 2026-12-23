@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { usePayroll } from '../../../hooks/usePayroll';
+import PermissionGate from '../../../components/PermissionGate';
 
 export default function PayrollDashboard() {
  const navigate = useNavigate();
@@ -97,10 +98,12 @@ export default function PayrollDashboard() {
   <Users size={16} />
   View All Payrolls
   </button>
-  <button onClick={() => navigate(`${basePath}/hrms/payroll/run`)} className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-md hover:bg-[#5d1944] transition-colors text-sm font-medium shadow-sm">
+  <PermissionGate permission="hrms.payroll.run">
+  <button onClick={() => navigate(`${basePath}/hrms/payroll/run`)} className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-md hover:opacity-90 transition-colors text-sm font-medium shadow-sm">
   <Plus size={16} />
   New Payroll Run
   </button>
+  </PermissionGate>
   </div>
   </div>
 
@@ -192,7 +195,7 @@ export default function PayrollDashboard() {
          </span>
        </td>
        <td className="px-6 py-4 text-right ">
-         <button onClick={() => navigate(`${basePath}/hrms/payroll/list`)} className="text-primary dark:text-secondary hover:underline font-medium text-xs bg-primary/5 px-3 py-1.5 rounded-md">View Details</button>
+         <button onClick={() => navigate(run.id ? `${basePath}/hrms/payroll/runs/${run.id}` : `${basePath}/hrms/payroll/list`)} className="text-primary dark:text-secondary hover:underline font-medium text-xs bg-primary/5 px-3 py-1.5 rounded-md">View Details</button>
        </td>
      </tr>
    );

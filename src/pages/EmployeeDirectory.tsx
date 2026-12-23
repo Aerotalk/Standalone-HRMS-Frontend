@@ -4,6 +4,7 @@ import { Search, Plus, User, Mail, Briefcase, Trash2, Edit2, Loader2, MapPin, Ey
 import CustomSelect from '@/components/ui/CustomSelect';
 import EmployeeDrawer from '../components/employee/EmployeeDrawer';
 import EmployeeProfileView from '../components/employee/EmployeeProfileView';
+import PermissionGate from '../components/PermissionGate';
 import type { EmployeeFormValues } from '../components/employee/EmployeeDrawer/validators/employeeValidation';
 import toast from 'react-hot-toast';
 
@@ -30,6 +31,9 @@ interface Employee {
 
 export default function EmployeeDirectory() {
   const [employees, setEmployees] = useState<Employee[]>([]);
+  const [departments, setDepartments] = useState<{ id: string; departmentName: string }[]>([]);
+  const [departmentFilter, setDepartmentFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -44,13 +48,16 @@ export default function EmployeeDirectory() {
 
   useEffect(() => {
     fetchEmployees();
+    api.get('/admin/departments')
+      .then((res) => setDepartments(Array.isArray(res) ? res : []))
+      .catch(() => {});
   }, []);
 
   const fetchEmployees = async () => {
     try {
       setLoading(true);
-      const response = await api.get(`/admin/employees`);
-      setEmployees(response);
+      const response = await api.get(`/admin/employees`, { skipCache: true });
+      setEmployees(Array.isArray(response) ? response : []);
     } catch (err: any) {
       setError(err.message || 'Failed to load employees');
     } finally {
@@ -58,11 +65,18 @@ export default function EmployeeDirectory() {
     }
   };
 
-  const filteredEmployees = employees.filter(emp =>
-    `${emp.firstName} ${emp.lastName}`.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    emp.employeeCode?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    emp.department?.departmentName?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredEmployees = employees.filter(emp => {
+    const q = searchTerm.trim().toLowerCase();
+    const matchesSearch = !q ||
+      `${emp.firstName || ''} ${emp.lastName || ''}`.toLowerCase().includes(q) ||
+      (emp.employeeCode || '').toLowerCase().includes(q) ||
+      (emp.workEmail || emp.user?.email || '').toLowerCase().includes(q) ||
+      (emp.department?.departmentName || '').toLowerCase().includes(q);
+    const empDeptId = (emp as any).department?.id || (emp as any).departmentId || '';
+    const matchesDept = !departmentFilter || empDeptId === departmentFilter;
+    const matchesStatus = !statusFilter || (emp.employmentStatus || 'ACTIVE').toUpperCase() === statusFilter.toUpperCase();
+    return matchesSearch && matchesDept && matchesStatus;
+  });
 
   /**
    * Opens the employee drawer. For edit/view mode, first fetches all sub-resource
@@ -289,12 +303,16 @@ export default function EmployeeDirectory() {
       let employeeId: string;
 
       if (drawerMode === 'create') {
-        // Step 1 — Create user account first
+        // Step 1 — Create user account with a generated strong random temporary password
+        const rand = Array.from(crypto.getRandomValues(new Uint8Array(9)))
+          .map((b) => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'[b % 55])
+          .join('');
+        const tempPassword = `Hr#${rand}9!`;
         const userPayload = {
-          username: data.workEmail,
+          username: `${data.firstName} ${data.lastName}`.trim() || data.workEmail,
           email: data.workEmail,
           mobile: data.phone,
-          password: 'Password@123', // Default temporary password
+          password: tempPassword,
           status: 'ACTIVE',
           role: 'ROLE_EMPLOYEE',
           companyId: data.companyId || null
@@ -316,7 +334,7 @@ export default function EmployeeDirectory() {
         };
         const empRes = await api.post('/admin/employees', empPayload);
         employeeId = empRes.id;
-        toast.success('Employee created successfully');
+        toast.success(`Employee created! Temporary password: ${tempPassword}`, { duration: 10000 });
       } else if (drawerMode === 'edit' && selectedEmployee) {
         // Update core employee record
         const updatePayload = {
@@ -567,13 +585,15 @@ export default function EmployeeDirectory() {
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Manage and view all members of your organization.</p>
         </div>
 
-        <button
-          onClick={() => openDrawer('create')}
-          className="flex items-center gap-2 bg-primary hover:bg-[#5d1944] text-white px-4 py-2.5 rounded-sm font-medium text-sm transition-colors shadow-sm hover:shadow-md"
-        >
-          <Plus size={16} />
-          Add Employee
-        </button>
+        <PermissionGate permission="employee.create">
+          <button
+            onClick={() => openDrawer('create')}
+            className="flex items-center gap-2 bg-primary hover:opacity-90 text-white px-4 py-2.5 rounded-sm font-medium text-sm transition-colors shadow-sm hover:shadow-md"
+          >
+            <Plus size={16} />
+            Add Employee
+          </button>
+        </PermissionGate>
       </div>
 
       <div className="bg-white dark:bg-[#181a1f] p-4 rounded-xl border border-gray-100 dark:border-white/5 shadow-sm flex flex-col sm:flex-row justify-between items-center gap-4">
@@ -581,7 +601,7 @@ export default function EmployeeDirectory() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
           <input
             type="text"
-            placeholder="Search by name, ID, or department..."
+            placeholder="Search by name, ID, email, or department..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-10 pr-4 py-2 text-sm bg-gray-50 dark:bg-black/20 border border-gray-200 dark:border-white/10 rounded-sm focus:bg-white dark:focus:bg-[#181a1f] focus:border-primary dark:focus:border-primary transition-all outline-none text-gray-800 dark:text-gray-200"
@@ -589,19 +609,20 @@ export default function EmployeeDirectory() {
         </div>
 
         <div className="flex gap-2 w-full sm:w-auto">
-          <div className="w-40 shrink-0">
+          <div className="w-44 shrink-0">
             <CustomSelect
-              value=""
-              onChange={() => { }}
+              value={departmentFilter}
+              onChange={setDepartmentFilter}
               options={[
-                { label: 'All Departments', value: '' }
+                { label: 'All Departments', value: '' },
+                ...departments.map((d) => ({ label: d.departmentName, value: d.id })),
               ]}
             />
           </div>
           <div className="w-36 shrink-0">
             <CustomSelect
-              value=""
-              onChange={() => { }}
+              value={statusFilter}
+              onChange={setStatusFilter}
               options={[
                 { label: 'All Statuses', value: '' },
                 { label: 'Active', value: 'ACTIVE' },
@@ -639,7 +660,7 @@ export default function EmployeeDirectory() {
             <div key={emp.id || (emp as any).employeeId || index} className="bg-white dark:bg-[#1a1a1a] border border-gray-200 dark:border-gray-800 rounded-lg shadow-sm hover:shadow-md transition-all duration-300 group overflow-hidden flex flex-col p-5">
               <div className="flex items-start justify-between mb-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-full bg-linear-to-br from-primary to-[#b8458f] flex items-center justify-center text-white text-base font-bold shadow-sm shrink-0">
+                  <div className="w-12 h-12 rounded-full bg-primary flex items-center justify-center text-white text-base font-bold shadow-sm shrink-0">
                     {(emp.firstName || 'U')?.charAt(0) || 'U'}{(emp.lastName || '')?.charAt(0) || ''}
                   </div>
                   <div className="min-w-0">
@@ -670,7 +691,9 @@ export default function EmployeeDirectory() {
                 </div>
                 <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
                   <Mail size={14} className="text-gray-400 shrink-0" />
-                  <span className="truncate" title={emp.user?.email}>{emp.user?.email || 'No Email Linked'}</span>
+                  <span className="truncate" title={emp.workEmail || emp.user?.email}>
+                    {emp.workEmail || emp.user?.email || 'No Email Linked'}
+                  </span>
                 </div>
               </div>
 
@@ -681,18 +704,22 @@ export default function EmployeeDirectory() {
                 >
                   <Eye size={14} /> View
                 </button>
-                <button 
-                  onClick={() => openDrawer('edit', emp)}
-                  className="px-3 py-1.5 flex items-center gap-1.5 text-xs font-medium text-gray-600 dark:text-gray-300 hover:text-primary hover:bg-gray-50 dark:hover:bg-gray-800 rounded-md transition-colors"
-                >
-                  <Edit2 size={14} /> Edit
-                </button>
-                <button 
-                  onClick={() => setEmployeeToDelete(emp)}
-                  className="px-3 py-1.5 flex items-center gap-1.5 text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-md transition-colors"
-                >
-                  <Trash2 size={14} /> Delete
-                </button>
+                <PermissionGate permission="employee.edit">
+                  <button 
+                    onClick={() => openDrawer('edit', emp)}
+                    className="px-3 py-1.5 flex items-center gap-1.5 text-xs font-medium text-gray-600 dark:text-gray-300 hover:text-primary hover:bg-gray-50 dark:hover:bg-gray-800 rounded-md transition-colors"
+                  >
+                    <Edit2 size={14} /> Edit
+                  </button>
+                </PermissionGate>
+                <PermissionGate permission="employee.delete">
+                  <button 
+                    onClick={() => setEmployeeToDelete(emp)}
+                    className="px-3 py-1.5 flex items-center gap-1.5 text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-md transition-colors"
+                  >
+                    <Trash2 size={14} /> Delete
+                  </button>
+                </PermissionGate>
               </div>
             </div>
           ))}

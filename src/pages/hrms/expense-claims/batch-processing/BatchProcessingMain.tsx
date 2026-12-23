@@ -6,6 +6,7 @@ import { Plus } from 'lucide-react';
 import type { ClaimBatch } from '../../../../types/expense-claims.types';
 import toast from 'react-hot-toast';
 import { api } from '../../../../lib/api';
+import { formatCurrency } from '../../../../lib/currency';
 import { useNavigate, useLocation } from 'react-router-dom';
 
 export default function BatchProcessingMain() {
@@ -63,7 +64,7 @@ export default function BatchProcessingMain() {
     { 
       key: 'totalAmount', 
       label: 'Total Amount',
-      render: (val: number) => `$${(val || 0).toFixed(2)}`
+      render: (val: number) => formatCurrency(val || 0)
     },
     { key: 'paymentMethod', label: 'Method' },
     { key: 'status', label: 'Status' },
@@ -91,7 +92,7 @@ export default function BatchProcessingMain() {
         <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Batch Payment Processing</h3>
         <button 
           onClick={() => navigate(`${basePath}/hrms/expense-claims/batch/new`)}
-          className="flex items-center px-4 py-2 bg-primary text-white text-sm font-medium rounded-md hover:bg-[#5d1943] transition-colors"
+          className="flex items-center px-4 py-2 bg-primary text-white text-sm font-medium rounded-md hover:opacity-90 transition-colors"
         >
           <Plus size={16} className="mr-2" />
           Create Payment Batch

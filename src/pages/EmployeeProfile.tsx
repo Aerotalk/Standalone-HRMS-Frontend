@@ -1,55 +1,69 @@
 import { useState, useRef, useEffect } from 'react';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import { Camera, Save, Key, User, Mail, Bell, Loader2, CheckCircle2, Eye, EyeOff, UserX } from 'lucide-react';
-import CustomSelect from '../components/ui/CustomSelect';
+import toast from 'react-hot-toast';
 import { api } from '../lib/api';
-import PermissionGate from '../components/PermissionGate';
 import SharedPhoneInput from '../components/shared/SharedPhoneInput';
+import MfaSettingsCard from '../components/MfaSettingsCard';
 import { useAuth } from '../contexts/AuthContext';
+import { useAvatarUrl } from '../hooks/useAvatarUrl';
 
 export default function EmployeeProfile() {
-  const { refetchUser } = useAuth();
+  const { user, refetchUser } = useAuth();
   const [profileData, setProfileData] = useState({
-    firstName: 'Test',
-    lastName: 'User',
-    email: 'test9999@example.com',
-    phone: '+1 (555) 000-0000',
-    employeeCode: 'EMP-9999',
-    designation: 'QA Engineer',
-    department: 'Quality Assurance',
-    gender: 'Male',
-    bio: 'Software QA Engineer focused on automated testing.'
+    firstName: '',
+    lastName: '',
+    email: '',
+    phone: '',
+    alternatePhone: '',
+    employeeCode: '',
+    designation: '',
+    department: '',
+    gender: '',
+    bloodGroup: '',
+    maritalStatus: '',
   });
 
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [profilePhotoId, setProfilePhotoId] = useState<string | null>(null);
+  const fetchedAvatarUrl = useAvatarUrl(profilePhotoId || user?.profilePhotoId);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [noProfile, setNoProfile] = useState(false);
 
   useEffect(() => {
+    if (fetchedAvatarUrl && !selectedFile) {
+      setAvatarUrl(fetchedAvatarUrl);
+    }
+  }, [fetchedAvatarUrl, selectedFile]);
+
+  useEffect(() => {
     const fetchProfile = async () => {
       try {
-        const response = await api.get('/admin/employees/me');
+        const response = await api.get('/admin/employees/me', { skipCache: true });
         setProfileData({
           firstName: response.firstName || '',
           lastName: response.lastName || '',
-          email: response.user?.email || '',
-          phone: response.user?.mobile || '',
+          email: response.workEmail || response.user?.email || user?.email || '',
+          phone: response.phone || response.user?.mobile || '',
+          alternatePhone: response.alternatePhone || '',
           employeeCode: response.employeeCode || '',
-          designation: response.designation?.designationName || '',
-          department: response.department?.departmentName || '',
-          gender: response.gender || 'Male',
-          bio: response.bio || ''
+          designation: response.designation?.designationName || 'Not Assigned',
+          department: response.department?.departmentName || 'Not Assigned',
+          gender: response.gender || 'Not specified',
+          bloodGroup: response.bloodGroup || '',
+          maritalStatus: response.maritalStatus || '',
         });
         if (response.profilePicture) {
-          setAvatarUrl(response.profilePicture);
+          setProfilePhotoId(response.profilePicture);
         }
       } catch (err: any) {
-        // 404 = no employee record linked to this account (e.g. admin/super-admin user)
         if (err?.status === 404 || err?.message?.includes('404') || err?.message?.includes('not found')) {
           setNoProfile(true);
         } else {
           console.error('Failed to fetch profile', err);
+          toast.error(err?.message || 'Failed to load profile');
         }
       } finally {
         setIsLoading(false);
@@ -77,29 +91,72 @@ export default function EmployeeProfile() {
   });
 
   const [isSaving, setIsSaving] = useState(false);
+  const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
   const [showToast, setShowToast] = useState(false);
+
+  const initials = `${profileData.firstName?.charAt(0) || ''}${profileData.lastName?.charAt(0) || ''}`.toUpperCase()
+    || (user?.username || user?.email || 'U').substring(0, 2).toUpperCase();
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSaving(true);
-    
     try {
-      // In a real app, this would be an API call:
-      // await api.put('/admin/employees/me', profileData);
-      
-      // Simulate API call delay
-      await new Promise(resolve => setTimeout(resolve, 1200));
-      
+      let uploadedPhotoId = profilePhotoId;
+      if (selectedFile) {
+        const formData = new FormData();
+        formData.append('file', selectedFile);
+        const uploaded = await api.post('/admin/files/upload?module=avatars', formData);
+        uploadedPhotoId = uploaded?.id || uploadedPhotoId;
+        setProfilePhotoId(uploadedPhotoId);
+      }
+
+      await api.put('/admin/employees/me', {
+        phone: profileData.phone,
+        alternatePhone: profileData.alternatePhone,
+        bloodGroup: profileData.bloodGroup,
+        maritalStatus: profileData.maritalStatus,
+        profilePicture: uploadedPhotoId || undefined,
+      });
+
+      setSelectedFile(null);
       await refetchUser();
-      
+      toast.success('Profile updated successfully!');
       setShowToast(true);
-      setTimeout(() => {
-        setShowToast(false);
-      }, 3000);
-    } catch (err) {
-      console.error('Failed to save profile', err);
+      setTimeout(() => setShowToast(false), 3000);
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to save profile');
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handlePasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!passwords.current || !passwords.new || !passwords.confirm) {
+      toast.error('Please fill in all password fields.');
+      return;
+    }
+    if (passwords.new.length < 8) {
+      toast.error('New password must be at least 8 characters.');
+      return;
+    }
+    if (passwords.new !== passwords.confirm) {
+      toast.error('New passwords do not match.');
+      return;
+    }
+    setIsUpdatingPassword(true);
+    try {
+      await api.put('/auth/password', {
+        currentPassword: passwords.current,
+        newPassword: passwords.new,
+      });
+      toast.success('Password updated! Please sign in again.');
+      setPasswords({ current: '', new: '', confirm: '' });
+      setTimeout(() => { window.location.href = '/login'; }, 1200);
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to update password.');
+    } finally {
+      setIsUpdatingPassword(false);
     }
   };
 
@@ -166,12 +223,13 @@ export default function EmployeeProfile() {
                   <div className="relative group">
                     <div className="w-24 h-24 bg-gray-100 dark:bg-black/20 rounded-sm flex items-center justify-center border border-gray-200 dark:border-white/10 overflow-hidden">
                       {avatarUrl ? (
-                        <img src={avatarUrl} alt="Company Logo" className="w-full h-full object-cover" />
+                        <img src={avatarUrl} alt="Profile Avatar" className="w-full h-full object-cover" />
                       ) : (
-                        <span className="text-3xl font-bold text-primary dark:text-secondary">AT</span>
+                        <span className="text-3xl font-bold text-primary dark:text-secondary">{initials}</span>
                       )}
                     </div>
                     <button 
+                      type="button"
                       onClick={() => fileInputRef.current?.click()}
                       className="absolute inset-0 bg-black/50 text-white opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center rounded-sm"
                     >
@@ -189,19 +247,22 @@ export default function EmployeeProfile() {
                         accept="image/*"
                         onChange={(e) => {
                           if (e.target.files && e.target.files[0]) {
+                            setSelectedFile(e.target.files[0]);
                             const url = URL.createObjectURL(e.target.files[0]);
                             setAvatarUrl(url);
                           }
                         }}
                       />
                       <button 
+                        type="button"
                         onClick={() => fileInputRef.current?.click()}
                         className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 dark:bg-white/5 dark:hover:bg-white/10 text-gray-700 dark:text-gray-300 text-xs font-medium rounded-sm transition-colors border border-gray-200 dark:border-white/5"
                       >
-                        Change Logo
+                        Change Photo
                       </button>
                       <button 
-                        onClick={() => setAvatarUrl(null)}
+                        type="button"
+                        onClick={() => { setAvatarUrl(null); setSelectedFile(null); setProfilePhotoId(null); }}
                         className="px-3 py-1.5 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 text-xs font-medium rounded-sm transition-colors"
                       >
                         Remove
@@ -216,7 +277,7 @@ export default function EmployeeProfile() {
                     <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider">First Name</label>
                     <div className="relative">
                       <User size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                      <input type="text" value={profileData.firstName} onChange={(e) => setProfileData({...profileData, firstName: e.target.value})} className="w-full pl-9 pr-3 py-2 bg-gray-50 dark:bg-black/20 border border-gray-200 dark:border-white/10 rounded-sm text-sm focus:outline-none focus:border-primary dark:focus:border-primary text-gray-900 dark:text-white transition-colors" />
+                      <input type="text" disabled value={profileData.firstName} className="w-full pl-9 pr-3 py-2 bg-gray-100 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-sm text-sm text-gray-500 dark:text-gray-400 cursor-not-allowed" />
                     </div>
                   </div>
                   
@@ -224,7 +285,7 @@ export default function EmployeeProfile() {
                     <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider">Last Name</label>
                     <div className="relative">
                       <User size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                      <input type="text" value={profileData.lastName} onChange={(e) => setProfileData({...profileData, lastName: e.target.value})} className="w-full pl-9 pr-3 py-2 bg-gray-50 dark:bg-black/20 border border-gray-200 dark:border-white/10 rounded-sm text-sm focus:outline-none focus:border-primary dark:focus:border-primary text-gray-900 dark:text-white transition-colors" />
+                      <input type="text" disabled value={profileData.lastName} className="w-full pl-9 pr-3 py-2 bg-gray-100 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-sm text-sm text-gray-500 dark:text-gray-400 cursor-not-allowed" />
                     </div>
                   </div>
 
@@ -262,52 +323,49 @@ export default function EmployeeProfile() {
 
                   <div className="space-y-1.5">
                     <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider">Gender</label>
-                    <CustomSelect 
-                      options={[
-                        { value: 'Male', label: 'Male' },
-                        { value: 'Female', label: 'Female' },
-                        { value: 'Other', label: 'Other' }
-                      ]}
-                      value={profileData.gender}
-                      onChange={(val) => setProfileData({...profileData, gender: val})}
+                    <input type="text" disabled value={profileData.gender} className="w-full px-3 py-2 bg-gray-100 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-sm text-sm text-gray-500 dark:text-gray-400 cursor-not-allowed" />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider">Alternate Phone</label>
+                    <input
+                      type="text"
+                      value={profileData.alternatePhone}
+                      onChange={(e) => setProfileData({...profileData, alternatePhone: e.target.value})}
+                      placeholder="Optional alternate phone"
+                      className="w-full px-3 py-2 bg-gray-50 dark:bg-black/20 border border-gray-200 dark:border-white/10 rounded-sm text-sm focus:outline-none focus:border-primary text-gray-900 dark:text-white transition-colors"
                     />
                   </div>
 
-                  <div className="space-y-1.5 md:col-span-2">
-                    <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider">Employee Bio</label>
-                    <textarea 
-                      rows={3} 
-                      value={profileData.bio} 
-                      onChange={(e) => setProfileData({...profileData, bio: e.target.value})}
-                      className="w-full px-3 py-2 bg-gray-50 dark:bg-black/20 border border-gray-200 dark:border-white/10 rounded-sm text-sm focus:outline-none focus:border-primary dark:focus:border-primary text-gray-900 dark:text-white transition-colors resize-none" 
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider">Blood Group</label>
+                    <input
+                      type="text"
+                      value={profileData.bloodGroup}
+                      onChange={(e) => setProfileData({...profileData, bloodGroup: e.target.value})}
+                      placeholder="e.g. O+"
+                      className="w-full px-3 py-2 bg-gray-50 dark:bg-black/20 border border-gray-200 dark:border-white/10 rounded-sm text-sm focus:outline-none focus:border-primary text-gray-900 dark:text-white transition-colors"
                     />
                   </div>
 
                   <div className="md:col-span-2 pt-4 flex justify-end border-t border-gray-100 dark:border-white/5 mt-2">
-                    <PermissionGate permission="employee.edit" fallback={
-                      <button type="button" disabled className="flex items-center justify-center gap-2 bg-gray-300 dark:bg-gray-700 text-gray-500 px-5 py-2 w-40 text-sm font-medium rounded-sm cursor-not-allowed">
-                        <Save size={16} />
-                        View Only
-                      </button>
-                    }>
-                      <button 
-                        type="submit" 
-                        disabled={isSaving}
-                        className="flex items-center justify-center gap-2 bg-primary hover:bg-primary-dark disabled:bg-primary/70 disabled:cursor-not-allowed text-white px-5 py-2 w-40 text-sm font-medium rounded-sm transition-colors shadow-sm focus:ring-2 focus:ring-offset-2 focus:ring-primary dark:focus:ring-offset-[#181a1f]"
-                      >
-                        {isSaving ? (
-                          <>
-                            <Loader2 size={16} className="animate-spin" />
-                            Saving...
-                          </>
-                        ) : (
-                          <>
-                            <Save size={16} />
-                            Save Changes
-                          </>
-                        )}
-                      </button>
-                    </PermissionGate>
+                    <button 
+                      type="submit" 
+                      disabled={isSaving}
+                      className="flex items-center justify-center gap-2 bg-primary hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed text-white px-5 py-2 w-44 text-sm font-medium rounded-sm transition-colors shadow-sm"
+                    >
+                      {isSaving ? (
+                        <>
+                          <Loader2 size={16} className="animate-spin" />
+                          Saving...
+                        </>
+                      ) : (
+                        <>
+                          <Save size={16} />
+                          Save Changes
+                        </>
+                      )}
+                    </button>
                   </div>
                 </form>
               </div>
@@ -326,7 +384,7 @@ export default function EmployeeProfile() {
                 </h2>
               </div>
               <div className="p-6">
-                <form className="space-y-4" onSubmit={(e) => e.preventDefault()}>
+                <form className="space-y-4" onSubmit={handlePasswordSubmit}>
                   <div className="space-y-1.5">
                     <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider">Current Password</label>
                     <div className="relative">
@@ -393,13 +451,15 @@ export default function EmployeeProfile() {
                   </div>
                   
                   <div className="pt-2">
-                    <button type="submit" className="w-full flex items-center justify-center gap-2 bg-gray-800 hover:bg-gray-900 dark:bg-white/10 dark:hover:bg-white/20 text-white px-4 py-2 text-sm font-medium rounded-sm transition-colors border border-transparent dark:border-white/5">
-                      Update Password
+                    <button type="submit" disabled={isUpdatingPassword} className="w-full flex items-center justify-center gap-2 bg-gray-800 hover:bg-gray-900 dark:bg-white/10 dark:hover:bg-white/20 disabled:opacity-60 text-white px-4 py-2 text-sm font-medium rounded-sm transition-colors border border-transparent dark:border-white/5">
+                      {isUpdatingPassword ? 'Updating...' : 'Update Password'}
                     </button>
                   </div>
                 </form>
               </div>
             </div>
+
+            <MfaSettingsCard />
 
             {/* Notification Preferences */}
             <div className="bg-white dark:bg-[#181a1f] border border-gray-200 dark:border-white/5 rounded-sm shadow-sm overflow-hidden">

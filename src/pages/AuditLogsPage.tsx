@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Download, RefreshCw, ShieldCheck } from 'lucide-react';
+import { AlertCircle, Download, RefreshCw, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { api } from '../lib/api';
 
@@ -17,6 +17,7 @@ interface AuditLogRow {
 export default function AuditLogsPage() {
   const [logs, setLogs] = useState<AuditLogRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [actionFilter, setActionFilter] = useState('');
@@ -24,28 +25,34 @@ export default function AuditLogsPage() {
 
   const fetchLogs = async (targetPage = page) => {
     setLoading(true);
+    setLoadError(null);
     try {
       const res = await api.get('/admin/audit-logs', {
         skipCache: true,
         params: {
           page: targetPage,
           size: 25,
-          action: actionFilter || undefined,
-          entityName: entityFilter || undefined,
+          action: actionFilter.trim() || undefined,
+          entityName: entityFilter.trim() || undefined,
         },
       });
       setLogs(res.content || []);
       setTotalPages(res.totalPages || 0);
     } catch (err: any) {
-      toast.error(err?.message || 'Failed to load audit logs');
+      const msg = err?.message || 'Failed to load audit logs';
+      setLoadError(err?.correlationId ? `${msg} (Ref: ${err.correlationId})` : msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchLogs(0);
-    setPage(0);
+    const timer = setTimeout(() => {
+      fetchLogs(0);
+      setPage(0);
+    }, 300);
+    return () => clearTimeout(timer);
   }, [actionFilter, entityFilter]);
 
   const handleExportCsv = async () => {
@@ -132,6 +139,22 @@ export default function AuditLogsPage() {
           <tbody className="divide-y divide-gray-100 dark:divide-white/5">
             {loading ? (
               <tr><td colSpan={6} className="px-4 py-8 text-center text-gray-500">Loading audit logs...</td></tr>
+            ) : loadError ? (
+              <tr>
+                <td colSpan={6} className="px-4 py-8 text-center">
+                  <div className="inline-flex flex-col items-center gap-2 text-red-600 dark:text-red-400">
+                    <AlertCircle size={20} />
+                    <span className="text-sm font-medium">{loadError}</span>
+                    <button
+                      type="button"
+                      onClick={() => fetchLogs(page)}
+                      className="mt-1 inline-flex items-center gap-1.5 rounded border border-red-200 dark:border-red-500/30 px-3 py-1 text-xs font-medium hover:bg-red-50 dark:hover:bg-red-500/10"
+                    >
+                      <RefreshCw size={12} /> Retry
+                    </button>
+                  </div>
+                </td>
+              </tr>
             ) : logs.length === 0 ? (
               <tr><td colSpan={6} className="px-4 py-8 text-center text-gray-500">No audit records found.</td></tr>
             ) : (

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { usePayroll } from '../../../hooks/usePayroll';
 import { FormProvider, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -21,6 +21,8 @@ const STEPS = [
 
 export default function PayrollRunWizardPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const basePath = location.pathname.split('/hrms')[0] || '/companydashboard';
   const { employees } = usePayroll();
   const [currentStep, setCurrentStep] = useState(0);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -76,7 +78,7 @@ export default function PayrollRunWizardPage() {
 
   const handlePrev = () => {
     if (currentStep > 0) setCurrentStep(curr => curr - 1);
-    else navigate('/companydashboard/hrms/payroll');
+    else navigate(`${basePath}/hrms/payroll`);
   };
 
   const handleRunEngine = async () => {
@@ -123,7 +125,7 @@ export default function PayrollRunWizardPage() {
         await api.put(`/hrms/payroll/runs/${runId}/approve`, {});
       }
       toast.success('Payroll batch locked successfully!');
-      navigate('/companydashboard/hrms/payroll');
+      navigate(`${basePath}/hrms/payroll`);
     } catch (err: any) {
       toast.error(err.message || 'An error occurred while saving.');
     }
@@ -281,7 +283,7 @@ export default function PayrollRunWizardPage() {
             <button
               type="submit"
               form="wizard-form"
-              className="flex items-center gap-2 px-8 py-2.5 bg-primary hover:bg-[#5d1944] text-white text-sm font-semibold rounded-lg shadow-md transition-all active:scale-95"
+              className="flex items-center gap-2 px-8 py-2.5 bg-primary hover:opacity-90 text-white text-sm font-semibold rounded-lg shadow-md transition-all active:scale-95"
             >
               Approve & Lock Batch <CheckCircle2 size={18} />
             </button>
@@ -289,7 +291,7 @@ export default function PayrollRunWizardPage() {
             <button
               type="button"
               onClick={handleNext}
-              className="flex items-center gap-2 px-8 py-2.5 bg-primary hover:bg-[#5d1944] text-white text-sm font-semibold rounded-lg shadow-md transition-all active:scale-95"
+              className="flex items-center gap-2 px-8 py-2.5 bg-primary hover:opacity-90 text-white text-sm font-semibold rounded-lg shadow-md transition-all active:scale-95"
             >
               Next Step <ArrowRight size={18} />
             </button>

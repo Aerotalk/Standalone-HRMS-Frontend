@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
 import { api } from '../lib/api';
 import { Search, Plus, Trash2, Edit2, Loader2, Award, Building2 } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { useAuth } from '../contexts/AuthContext';
 import { formStyles } from '@/components/ui/form-styles';
 import CustomSelect from '@/components/ui/CustomSelect';
+import PermissionGate from '../components/PermissionGate';
 
 interface Designation {
  id: string;
@@ -68,20 +70,26 @@ export default function DesignationDirectory() {
   if (!isCompanyScopedUser) {
    api.get('/org/companies')
     .then((res: Company[]) => {
-     setCompanies(res);
-     if (res.length > 0 && !selectedCompanyId) {
-      setSelectedCompanyId(res[0].id);
+     const list = Array.isArray(res) ? res : [];
+     setCompanies(list);
+     if (list.length > 0 && !selectedCompanyId) {
+      setSelectedCompanyId(list[0].id);
+     } else if (list.length === 0) {
+      setLoading(false);
      }
     })
-    .catch(console.error);
+    .catch((err) => {
+     console.error(err);
+     setLoading(false);
+    });
   }
  }, [isCompanyScopedUser]);
 
  useEffect(() => {
- if (selectedCompanyId) {
+ if (selectedCompanyId || isCompanyScopedUser) {
  fetchDesignations();
  }
- }, [selectedCompanyId]);
+ }, [selectedCompanyId, isCompanyScopedUser]);
 
  const fetchDesignations = async () => {
  try {
@@ -90,8 +98,8 @@ export default function DesignationDirectory() {
  const url = selectedCompanyId 
  ? `/admin/designations?companyId=${selectedCompanyId}`
  : '/admin/designations';
- const response = await api.get(url);
- setDesignations(response);
+ const response = await api.get(url, { skipCache: true });
+ setDesignations(Array.isArray(response) ? response : []);
  } catch (err: any) {
  setError(err.message || 'Failed to load designations');
  } finally {
@@ -104,12 +112,13 @@ export default function DesignationDirectory() {
  try {
  setSubmitting(true);
    await api.post(`/admin/designations`, {
-    designationCode: newDesigCode,
-    designationName: newDesigName,
+    designationCode: newDesigCode.trim(),
+    designationName: newDesigName.trim(),
     description: newDesigDesc,
     roleId: newRoleId || undefined,
     companyId: selectedCompanyId || undefined,
    });
+ toast.success('Designation created successfully');
  setIsAddModalOpen(false);
    setNewDesigCode('');
    setNewDesigName('');
@@ -117,7 +126,7 @@ export default function DesignationDirectory() {
    setNewRoleId('');
    fetchDesignations();
  } catch (err: any) {
- alert(err.message || 'Failed to add designation');
+ toast.error(err?.message || 'Failed to add designation');
  } finally {
  setSubmitting(false);
  }
@@ -138,16 +147,17 @@ export default function DesignationDirectory() {
  try {
  setSubmitting(true);
    await api.put(`/admin/designations/${editingDesigId}`, {
-    designationCode: editDesigCode,
-    designationName: editDesigName,
+    designationCode: editDesigCode.trim(),
+    designationName: editDesigName.trim(),
     description: editDesigDesc,
     roleId: editRoleId || undefined,
    });
+ toast.success('Designation updated successfully');
  setIsEditModalOpen(false);
  setEditingDesigId(null);
  fetchDesignations();
  } catch (err: any) {
- alert(err.message || 'Failed to update designation');
+ toast.error(err?.message || 'Failed to update designation');
  } finally {
  setSubmitting(false);
  }
@@ -157,9 +167,10 @@ export default function DesignationDirectory() {
  if (!window.confirm('Are you sure you want to delete this designation?')) return;
  try {
  await api.delete(`/admin/designations/${id}`);
+ toast.success('Designation deleted successfully');
  fetchDesignations();
  } catch (err: any) {
- alert(err.message || 'Failed to delete designation');
+ toast.error(err?.message || 'Failed to delete designation');
  }
  };
 
@@ -176,13 +187,15 @@ export default function DesignationDirectory() {
  <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Manage organization job titles and hierarchy levels.</p>
  </div>
  
+ <PermissionGate permission="designation.create">
  <button 
  onClick={() => setIsAddModalOpen(true)}
- className="flex items-center gap-2 bg-primary hover:bg-[#5d1944] text-white px-4 py-2.5 rounded-md font-medium text-sm transition-colors shadow-sm hover:shadow-md"
+ className="flex items-center gap-2 bg-primary hover:opacity-90 text-white px-4 py-2.5 rounded-md font-medium text-sm transition-colors shadow-sm hover:shadow-md"
  >
  <Plus size={16} />
  Add Designation
  </button>
+ </PermissionGate>
  </div>
 
  <div className="bg-white dark:bg-[#181a1f] p-4 rounded-lg border border-gray-200 dark:border-gray-800 shadow-sm flex flex-col sm:flex-row justify-between items-center gap-4">
@@ -259,18 +272,22 @@ export default function DesignationDirectory() {
  </p>
  
  <div className="mt-4 pt-4 border-t border-gray-100 dark:border-gray-800 flex items-center justify-end gap-2 ">
+ <PermissionGate permission="designation.edit">
  <button
  onClick={() => handleEditClick(desig)}
  className="px-2.5 py-1.5 flex items-center gap-1.5 text-xs font-medium text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-md transition-colors"
  >
  <Edit2 size={14} /> Edit
  </button>
+ </PermissionGate>
+ <PermissionGate permission="designation.delete">
  <button
  onClick={() => handleDelete(desig.id)}
  className="px-2.5 py-1.5 flex items-center gap-1.5 text-xs font-medium text-gray-600 dark:text-gray-300 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-md transition-colors"
  >
  <Trash2 size={14} /> Delete
  </button>
+ </PermissionGate>
  </div>
  </div>
  ))}
@@ -337,14 +354,14 @@ export default function DesignationDirectory() {
  <button
  type="button"
  onClick={() => setIsAddModalOpen(false)}
- className={formStyles.field()}
+ className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-md hover:bg-gray-50 dark:hover:bg-white/10 transition-colors"
  >
  Cancel
  </button>
  <button
  type="submit"
  disabled={submitting}
- className="px-4 py-2 text-sm font-medium text-white bg-primary rounded-md hover:bg-[#5d1944] transition-colors disabled:opacity-70 flex items-center gap-2"
+ className="px-4 py-2 text-sm font-medium text-white bg-primary rounded-md hover:opacity-90 transition-colors disabled:opacity-70 flex items-center gap-2"
  >
  {submitting && <Loader2 size={14} className="animate-spin" />}
  Save Designation
@@ -412,14 +429,14 @@ export default function DesignationDirectory() {
  <button
  type="button"
  onClick={() => setIsEditModalOpen(false)}
- className={formStyles.field()}
+ className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-md hover:bg-gray-50 dark:hover:bg-white/10 transition-colors"
  >
  Cancel
  </button>
  <button
  type="submit"
  disabled={submitting}
- className="px-4 py-2 text-sm font-medium text-white bg-primary rounded-md hover:bg-[#5d1944] transition-colors disabled:opacity-70 flex items-center gap-2"
+ className="px-4 py-2 text-sm font-medium text-white bg-primary rounded-md hover:opacity-90 transition-colors disabled:opacity-70 flex items-center gap-2"
  >
  {submitting && <Loader2 size={14} className="animate-spin" />}
  Update Designation

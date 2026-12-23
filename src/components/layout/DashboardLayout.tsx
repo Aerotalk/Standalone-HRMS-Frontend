@@ -14,27 +14,42 @@ import {
   Building2,
   Menu
 } from 'lucide-react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useAvatarUrl } from '../../hooks/useAvatarUrl';
 import { useBreadcrumbContext } from '../../contexts/BreadcrumbContext';
 import IdleTimeoutModal from '../IdleTimeoutModal';
+import { api } from '../../lib/api';
 
 export default function DashboardLayout({ children, role = 'org' }: { children: React.ReactNode, role?: 'org' | 'company' | 'employee' }) {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
+  );
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [notifications, setNotifications] = useState<{ title: string; subtitle: string; path: string }[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [expandedMenu, setExpandedMenu] = useState<string | null>(null);
   const [showWelcome, setShowWelcome] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
 
   const { user, logout } = useAuth();
   const { can } = usePermissions();
 
   const userEmail = user?.email || 'user';
   const orgName = user?.companyName || user?.organizationName || 'My Organization';
-  const userInitials = userEmail.substring(0, 2).toUpperCase();
+  const displayName = user?.username || userEmail;
+  const userInitials = displayName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0])
+    .join('')
+    .toUpperCase() || userEmail.substring(0, 2).toUpperCase();
 
   const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
   const companyLogoUrl = user?.companyLogoId ? `${API_BASE_URL}/admin/files/${user.companyLogoId}` : null;
@@ -78,6 +93,7 @@ export default function DashboardLayout({ children, role = 'org' }: { children: 
       icon: Building2,
       subItems: [
         { name: 'Attendance & Leave', path: `${basePath}/hrms/workforce`, permission: 'hrms.attendance.view' },
+        { name: 'My Payslips', path: `${basePath}/hrms/my-payslips` },
         { name: 'Expense Claims', path: `${basePath}/hrms/expense-claims`, permission: 'hrms.expense_claims.view' },
         { name: 'Performance', path: `${basePath}/hrms/performance`, permission: 'hrms.performance.view' }
       ]
@@ -87,20 +103,19 @@ export default function DashboardLayout({ children, role = 'org' }: { children: 
       name: 'Company',
       icon: Building2,
       subItems: [
-        { name: 'Overview', path: `${basePath}/account` },
-        ...(role === 'company' ? [{ name: 'HRMS Dashboard', path: basePath }] : []),
-        ...(role === 'org' ? [{ name: 'My Accounts', path: `${basePath}/my-accounts` }] : [])
+        { name: 'Home Dashboard', path: basePath },
+        { name: 'Overview', path: `${basePath}/account`, permission: role === 'org' ? 'org.view' : 'company.view' },
+        ...(role === 'org' ? [{ name: 'My Accounts', path: `${basePath}/my-accounts`, permission: 'company.view' }] : [])
       ]
     },
     {
       name: 'HRMS',
       icon: User,
-      permission: 'employee.view',
       subItems: [
         { name: 'Employee Directory', path: `${basePath}/employees`, permission: 'employee.view' },
         { name: 'Departments', path: `${basePath}/departments`, permission: 'department.view' },
         { name: 'Designations', path: `${basePath}/designations`, permission: 'designation.view' },
-        { name: 'Attendance Workforce', path: `${basePath}/hrms/workforce`, permission: 'hrms.attendance.view' },
+        { name: 'Attendance & Leave', path: `${basePath}/hrms/workforce`, permission: 'hrms.attendance.view' },
         { name: 'Payroll', path: `${basePath}/hrms/payroll`, permission: 'hrms.payroll.view' },
         { name: 'Expense Claims', path: `${basePath}/hrms/expense-claims`, permission: 'hrms.expense_claims.view' },
         { name: 'Performance Management', path: `${basePath}/hrms/performance`, permission: 'hrms.performance.view' }
@@ -109,7 +124,6 @@ export default function DashboardLayout({ children, role = 'org' }: { children: 
     {
       name: 'Administration',
       icon: Shield,
-      permission: 'role.view',
       subItems: [
         { name: 'Roles', path: `${basePath}/roles`, permission: 'role.view' },
         { name: 'Users', path: `${basePath}/users`, permission: 'user.view' },
@@ -119,12 +133,67 @@ export default function DashboardLayout({ children, role = 'org' }: { children: 
   ];
 
   const navItems = navConfig
-    .filter(item => !item.permission || can(item.permission))
     .map(item => ({
       ...item,
       subItems: item.subItems.filter(sub => !sub.permission || can(sub.permission))
     }))
     .filter(item => item.subItems.length > 0);
+
+  const searchableItems = navItems.flatMap(group =>
+    group.subItems
+      .filter(sub => Boolean(sub.path))
+      .map(sub => ({
+        group: group.name,
+        name: sub.name,
+        path: sub.path!,
+      }))
+  );
+
+  const searchMatches = searchQuery.trim()
+    ? searchableItems.filter(
+        item =>
+          item.name.toLowerCase().includes(searchQuery.trim().toLowerCase()) ||
+          item.group.toLowerCase().includes(searchQuery.trim().toLowerCase())
+      )
+    : [];
+
+  useEffect(() => {
+    if (!isNotificationsOpen) return;
+    let cancelled = false;
+    const loadNotifications = async () => {
+      const items: { title: string; subtitle: string; path: string }[] = [];
+      try {
+        if (can('hrms.leave.approve') || can('hrms.attendance.manage')) {
+          const pendingLeaves = await api.get('/hrms/leave/applications', { params: { status: 'Pending' } });
+          if (Array.isArray(pendingLeaves) && pendingLeaves.length > 0) {
+            items.push({
+              title: `${pendingLeaves.length} pending leave request${pendingLeaves.length > 1 ? 's' : ''}`,
+              subtitle: 'Review and approve in Approval Queue',
+              path: `${basePath}/hrms/workforce/leave/approvals`,
+            });
+          }
+        }
+        if (can('hrms.expense_claims.approve')) {
+          const claims = await api.get('/hrms/expense-claims/claims');
+          const pendingClaims = Array.isArray(claims)
+            ? claims.filter((c: any) => ['Submitted', 'Pending'].includes(c.status))
+            : [];
+          if (pendingClaims.length > 0) {
+            items.push({
+              title: `${pendingClaims.length} expense claim${pendingClaims.length > 1 ? 's' : ''} awaiting review`,
+              subtitle: 'Open Pending Expense Approvals',
+              path: `${basePath}/hrms/expense-claims/approvals/pending`,
+            });
+          }
+        }
+      } catch {
+        // Ignore transient notification fetch errors
+      }
+      if (!cancelled) setNotifications(items);
+    };
+    loadNotifications();
+    return () => { cancelled = true; };
+  }, [isNotificationsOpen, basePath]);
 
   let activeModuleName = '';
   let activePageName = '';
@@ -190,7 +259,7 @@ export default function DashboardLayout({ children, role = 'org' }: { children: 
 
       <aside
         style={{ backgroundColor: user?.sidebarColor || undefined }}
-        className={`w-[220px] xl:w-[260px] ${!user?.sidebarColor ? 'bg-[#3a112b] dark:bg-[#1a0813]' : ''} text-gray-300 flex flex-col fixed top-4 bottom-4 left-4 z-40 rounded-2xl border border-primary/30 shadow-2xl shadow-primary/20 transition-all duration-500 origin-left ${isSidebarOpen ? 'scale-100 opacity-100' : 'scale-0 opacity-0 pointer-events-none'}`}
+        className={`w-[220px] xl:w-[260px] ${!user?.sidebarColor ? 'bg-slate-900 dark:bg-slate-950' : ''} text-gray-300 flex flex-col fixed top-4 bottom-4 left-4 z-40 rounded-2xl border border-primary/30 shadow-2xl shadow-primary/20 transition-all duration-500 origin-left ${isSidebarOpen ? 'scale-100 opacity-100' : 'scale-0 opacity-0 pointer-events-none'}`}
       >
         <button
           onClick={() => setIsSidebarOpen(false)}
@@ -220,7 +289,7 @@ export default function DashboardLayout({ children, role = 'org' }: { children: 
               <div key={item.name} className="mb-1">
                 <button
                   onClick={() => setExpandedMenu(isExpanded ? null : item.name)}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium transition-all duration-200 rounded-sm ${hasActiveSub && !isExpanded ? 'bg-white/5 text-white border-l-2 border-[#b8458f]' : 'text-gray-400 hover:bg-white/5 hover:text-white border-l-2 border-transparent'}`}
+                  className={`w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium transition-all duration-200 rounded-sm ${hasActiveSub && !isExpanded ? 'bg-white/5 text-white border-l-2 border-primary' : 'text-gray-400 hover:bg-white/5 hover:text-white border-l-2 border-transparent'}`}
                 >
                   <div className="flex items-center gap-3">
                     <item.icon size={18} className={hasActiveSub ? 'text-secondary' : 'text-gray-400'} />
@@ -239,7 +308,7 @@ export default function DashboardLayout({ children, role = 'org' }: { children: 
                           to={sub.path || '#'}
                           className={`block py-2 text-sm transition-colors rounded-sm px-3 relative ${isActive ? 'text-white bg-white/10 font-medium' : 'text-gray-400 hover:text-white hover:bg-white/5'}`}
                         >
-                          {isActive && <div className="absolute left-[-17px] top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-secondary border-2 border-[#3a112b]" />}
+                          {isActive && <div className="absolute left-[-17px] top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-secondary border-2 border-slate-900" />}
                           {sub.name}
                         </Link>
                       );
@@ -303,18 +372,102 @@ export default function DashboardLayout({ children, role = 'org' }: { children: 
           <div className="flex items-center gap-2 lg:gap-3 relative shrink-0">
             <div className="relative mr-2 hidden lg:block">
               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" size={14} />
-              <input type="text" placeholder="Search..." className="pl-8 pr-4 py-1.5 text-sm bg-gray-100 dark:bg-black/20 border-transparent focus:bg-white dark:focus:bg-[#181a1f] focus:border-primary rounded-sm transition-all outline-none w-36 focus:w-48 xl:w-48 border" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onFocus={() => setIsSearchFocused(true)}
+                onBlur={() => setTimeout(() => setIsSearchFocused(false), 180)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && searchMatches.length > 0) {
+                    navigate(searchMatches[0].path);
+                    setSearchQuery('');
+                    setIsSearchFocused(false);
+                  }
+                }}
+                placeholder="Jump to module..."
+                className="pl-8 pr-4 py-1.5 text-sm bg-gray-100 dark:bg-black/20 border-transparent focus:bg-white dark:focus:bg-[#181a1f] focus:border-primary rounded-sm transition-all outline-none w-40 focus:w-56 border"
+              />
+              {isSearchFocused && searchQuery.trim().length > 0 && (
+                <div className="absolute right-0 mt-1.5 w-64 bg-white dark:bg-[#1f2229] border border-gray-200 dark:border-white/10 rounded-md shadow-xl z-50 py-1">
+                  {searchMatches.length === 0 ? (
+                    <div className="px-3 py-2 text-xs text-gray-400">No matching modules</div>
+                  ) : (
+                    searchMatches.map((m) => (
+                      <button
+                        key={m.path}
+                        type="button"
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          navigate(m.path);
+                          setSearchQuery('');
+                          setIsSearchFocused(false);
+                        }}
+                        className="w-full text-left px-3 py-2 text-xs hover:bg-gray-50 dark:hover:bg-white/5 flex items-center justify-between"
+                      >
+                        <span className="font-medium text-gray-800 dark:text-gray-200">{m.name}</span>
+                        <span className="text-[10px] text-gray-400">{m.group}</span>
+                      </button>
+                    ))
+                  )}
+                </div>
+              )}
             </div>
-            <button className="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 relative">
-              <Bell size={18} />
-            </button>
+
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsNotificationsOpen(!isNotificationsOpen);
+                  setIsProfileOpen(false);
+                }}
+                className="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 relative"
+                title="Notifications"
+              >
+                <Bell size={18} />
+                {notifications.length > 0 && (
+                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500" />
+                )}
+              </button>
+              {isNotificationsOpen && (
+                <div className="absolute right-0 mt-2 w-72 bg-white dark:bg-[#1f2229] border border-gray-100 dark:border-white/10 shadow-xl py-2 z-50 rounded-md">
+                  <div className="px-4 py-2 border-b border-gray-100 dark:border-white/5 flex items-center justify-between">
+                    <span className="text-xs font-semibold text-gray-900 dark:text-white">Notifications</span>
+                    <span className="text-[10px] text-gray-400">{notifications.length} active</span>
+                  </div>
+                  {notifications.length === 0 ? (
+                    <div className="px-4 py-6 text-center text-xs text-gray-400">
+                      You're all caught up! No pending actions.
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-gray-100 dark:divide-white/5">
+                      {notifications.map((n, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => {
+                            setIsNotificationsOpen(false);
+                            navigate(n.path);
+                          }}
+                          className="w-full text-left px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
+                        >
+                          <div className="text-xs font-semibold text-gray-800 dark:text-gray-200">{n.title}</div>
+                          <div className="text-[11px] text-gray-500 mt-0.5">{n.subtitle}</div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
             <button onClick={toggleTheme} className="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
               {isDarkMode ? <Sun size={18} /> : <Moon size={18} />}
             </button>
             <div className="h-5 w-px bg-gray-200 dark:bg-gray-700 mx-1"></div>
             <div className="relative">
-              <button onClick={() => setIsProfileOpen(!isProfileOpen)} className="flex items-center gap-2 hover:bg-gray-50 dark:hover:bg-white/5 p-1.5 rounded-sm">
-                <div className="w-7 h-7 bg-[#f0e4ec] dark:bg-primary/20 text-primary dark:text-secondary flex items-center justify-center font-bold text-xs rounded-sm overflow-hidden">
+              <button onClick={() => { setIsProfileOpen(!isProfileOpen); setIsNotificationsOpen(false); }} className="flex items-center gap-2 hover:bg-gray-50 dark:hover:bg-white/5 p-1.5 rounded-sm">
+                <div className="w-7 h-7 bg-primary/10 dark:bg-primary/20 text-primary dark:text-secondary flex items-center justify-center font-bold text-xs rounded-sm overflow-hidden">
                   {avatarUrl ? <img src={avatarUrl} alt="User Avatar" className="w-full h-full object-cover" /> : userInitials}
                 </div>
                 <ChevronDown size={14} className="text-gray-400" />

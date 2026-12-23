@@ -27,6 +27,7 @@ interface UserDrawerProps {
 
 export default function UserDrawer({ isOpen, onClose, user, onSuccess }: UserDrawerProps) {
   const [loading, setLoading] = useState(false);
+  const [rolesLoading, setRolesLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   
   const [availableRoles, setAvailableRoles] = useState<Role[]>([]);
@@ -52,10 +53,15 @@ export default function UserDrawer({ isOpen, onClose, user, onSuccess }: UserDra
 
   const fetchRoles = async () => {
     try {
-      const res = await api.get('/admin/roles/available');
-      setAvailableRoles(res);
-    } catch (err) {
+      setRolesLoading(true);
+      setError(null);
+      const res = await api.get('/admin/roles/available', { skipCache: true });
+      setAvailableRoles(Array.isArray(res) ? res : []);
+    } catch (err: any) {
       console.error('Failed to fetch available roles:', err);
+      setError(err?.message || 'Failed to load available roles.');
+    } finally {
+      setRolesLoading(false);
     }
   };
 
@@ -202,7 +208,7 @@ export default function UserDrawer({ isOpen, onClose, user, onSuccess }: UserDra
           </button>
           <button
             onClick={handleSave}
-            disabled={loading}
+            disabled={loading || rolesLoading}
             className="px-6 py-2 bg-primary hover:bg-primary-dark disabled:opacity-70 text-white text-sm font-medium rounded-sm shadow-sm transition-colors flex items-center gap-2"
           >
             {loading ? (

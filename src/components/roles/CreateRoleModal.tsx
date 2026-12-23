@@ -64,7 +64,7 @@ export default function CreateRoleModal({ onClose, onSuccess }: CreateRoleModalP
 
       onSuccess();
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to create role');
+      setError(err?.message || err?.response?.data?.message || 'Failed to create role');
     } finally {
       setIsLoading(false);
     }

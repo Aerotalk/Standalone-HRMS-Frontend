@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowLeft, Save, Loader2 } from 'lucide-react';
@@ -9,13 +9,18 @@ import { formStyles } from '../../../../components/ui/form-styles';
 import CustomSelect from '../../../../components/ui/CustomSelect';
 import EmployeeSelector from '../../../../components/hrms/EmployeeSelector';
 import { api } from '../../../../lib/api';
+import { usePermissions } from '../../../../hooks/usePermissions';
 import toast from 'react-hot-toast';
 import ExpenseItemsList from './ExpenseItemsList';
 
 export default function ExpenseClaimPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { id } = useParams();
+  const { can } = usePermissions();
   const isEdit = id && id !== 'new';
+  const basePath = location.pathname.split('/hrms')[0] || '/companydashboard';
+  const canPickEmployee = can('hrms.expense_claims.manage') || can('hrms.expense_claims.approve');
   
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoading, setIsLoading] = useState(isEdit);
@@ -28,7 +33,7 @@ export default function ExpenseClaimPage() {
       employee: '',
       template: '',
       title: '',
-      currency: 'USD',
+      currency: 'INR',
     }
   });
 
@@ -36,8 +41,12 @@ export default function ExpenseClaimPage() {
     fetchTemplates();
     if (isEdit) {
       fetchClaimDetails();
+    } else if (!canPickEmployee) {
+      api.get('/admin/employees/me').then((me: any) => {
+        if (me?.id) form.setValue('employee', me.id);
+      }).catch(() => {});
     }
-  }, [id]);
+  }, [id, canPickEmployee]);
 
   const fetchTemplates = async () => {
     try {
@@ -56,11 +65,11 @@ export default function ExpenseClaimPage() {
         employee: data.employee?.id || data.employeeId || '',
         template: data.template?.id || data.templateId || '',
         title: data.title || '',
-        currency: data.currency || 'USD',
+        currency: data.currency || 'INR',
       });
-    } catch (err) {
-      toast.error('Failed to load claim details');
-      navigate('/companydashboard/hrms/expense-claims/claims');
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to load claim details');
+      navigate(`${basePath}/hrms/expense-claims/claims`);
     } finally {
       setIsLoading(false);
     }
@@ -78,7 +87,7 @@ export default function ExpenseClaimPage() {
       if (isEdit) {
         await api.put(`/hrms/expense-claims/claims/${id}`, payload);
         toast.success('Claim updated successfully!');
-        navigate('/companydashboard/hrms/expense-claims/claims');
+        navigate(`${basePath}/hrms/expense-claims/claims`);
       } else {
         const res = await api.post('/hrms/expense-claims/claims', payload);
         if (res && res.id && localItems.length > 0) {
@@ -92,7 +101,7 @@ export default function ExpenseClaimPage() {
           }
         }
         toast.success('Claim saved successfully!');
-        navigate('/companydashboard/hrms/expense-claims/claims');
+        navigate(`${basePath}/hrms/expense-claims/claims`);
       }
     } catch (err: any) {
       toast.error(err.message || 'Failed to save claim');
@@ -173,7 +182,7 @@ export default function ExpenseClaimPage() {
               <div>
                 <label className={formStyles.label}>Currency *</label>
                 <CustomSelect
-                  options={[{label: 'USD', value: 'USD'}, {label: 'INR', value: 'INR'}, {label: 'EUR', value: 'EUR'}]}
+                  options={[{label: 'INR (₹)', value: 'INR'}, {label: 'USD ($)', value: 'USD'}, {label: 'EUR (€)', value: 'EUR'}]}
                   value={form.watch('currency')}
                   onChange={(val) => form.setValue('currency', val)}
                 />
@@ -212,7 +221,7 @@ export default function ExpenseClaimPage() {
           type="submit"
           form="expense-form"
           disabled={isSubmitting}
-          className="flex items-center gap-2 px-8 py-2.5 bg-primary hover:bg-[#5d1944] text-white text-sm font-semibold rounded-lg shadow-md transition-all active:scale-95 disabled:opacity-70"
+          className="flex items-center gap-2 px-8 py-2.5 bg-primary hover:opacity-90 text-white text-sm font-semibold rounded-lg shadow-md transition-all active:scale-95 disabled:opacity-70"
         >
           {isSubmitting ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />}
           {isEdit ? 'Update Claim' : 'Submit Claim'}

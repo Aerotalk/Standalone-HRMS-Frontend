@@ -63,7 +63,7 @@ body {
   --card-foreground: hsl(240, 10%, 3.9%);
   --popover: hsl(0, 0%, 100%);
   --popover-foreground: hsl(240, 10%, 3.9%);
-  --primary: hsl(322, 55%, 31%);
+  --primary: #2563eb;
   --primary-dark: color-mix(in srgb, var(--primary), black 20%);
   --primary-foreground: hsl(0, 0%, 98%);
   --secondary: hsl(240, 4.8%, 95.9%);
@@ -75,7 +75,7 @@ body {
   --destructive: hsl(0, 84.2%, 60.2%);
   --border: hsl(240, 5.9%, 90%);
   --input: hsl(240, 5.9%, 90%);
-  --ring: hsl(322, 55%, 31%);
+  --ring: #2563eb;
   --chart-1: hsl(12, 76%, 61%);
   --chart-2: hsl(173, 58%, 39%);
   --chart-3: hsl(197, 37%, 24%);
@@ -135,6 +135,7 @@ body {
   }
   html {
     @apply font-sans;
+    scroll-padding-top: 6.5rem;
   }
   /* Prevent flex/grid children from overflowing their containers */
   .flex > * {
